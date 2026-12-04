@@ -83,7 +83,7 @@ You must **discover the current best-fit tools at the moment this prompt is run*
    - Installable without root / system pollution (language package manager, single binary, container).
    - License is acceptable for the project.
 4. **Pick one tool per metric slot.** Briefly note **why** (e.g. "team already uses it", "only one that emits JSON", "covers all source files including .pyi"). If two tools disagree on a number, prefer the one closest to the team's existing toolchain and report the delta.
-5. **Install into an isolated environment** under `docs/artifacts/.toolchain/<lang>/` (venv, local npm prefix, GOBIN, cargo install --root, etc.). Never `sudo`. Never modify global state.
+5. **Run the selected tools** using skill `gfn-tooling`. Use the project's toolchain or an available system package when it fits. Use an on-demand runner or an available container runtime as appropriate. If a tool needs a dedicated environment, put it under `docs/artifacts/.toolchain/<lang>/`. Never use `sudo` or modify global state.
 
 **Fallback path — if the language has no good tooling at all** (or you can't get anything to run in this environment):
 
@@ -153,7 +153,7 @@ Single Markdown report:
 7. **Diagnosis** — hot spots with metric reasons.
 8. **Fix 3 things** — with expected Score delta.
 9. **Limitations & assumptions** — including rejected tool candidates.
-10. **Artifacts** — paths to CSVs, scripts, isolated toolchain envs under `docs/artifacts/`.
+10. **Artifacts** — paths to CSVs, scripts, and any dedicated tool environments created under `docs/artifacts/`.
 
 Dense, quantitative. Numbers before narrative.
 

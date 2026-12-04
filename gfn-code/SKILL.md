@@ -83,11 +83,8 @@ They apply to any type of code: either programming code or infrastructure code (
 - **Require each layer to enforce only the security guarantees it can uphold.** Assign each guarantee to the layer that controls the operation across all relevant access paths. For example, an RPC server must authorize each request against the caller’s permissions for the requested method and resource. Client-side checks can prevent accidental calls. Server-side authorization must hold regardless of which client sends the request.
 - **Prefer built-in security controls.** Use established mechanisms for isolation, authorization, and integrity. Keep integration code focused on configuring and invoking those controls. Describe best-effort checks according to what they actually enforce.
 - **Preserve required workflows.** Keep the tools each workflow needs and run them with the minimum effective privileges. Treat code executed by a tool as having the privileges of that tool’s process.
-- **Challenge security guarantees at the enforcing boundary.** Start with the highest-impact operation the guarantee forbids. Make a well-formed request directly to the component that enforces the rule, using a test identity with the restricted role and the same policy. Confirm that a required operation succeeds in the same setup.
-  - Verify that the enforcing control denies the request for the intended reason. Check for partial side effects and disclosure as applicable. A client rejection, invalid request, missing fixture, or unrelated error leaves the guarantee unverified.
-  - Run destructive probes only against disposable test resources with synthetic data. For a read-only database role, confirm a read succeeds, then attempt bulk deletion, table truncation, and dropping disposable objects such as a schema or database, where supported. Require authorization denials and verify the test data and objects remain intact.
-  - Require a runnable boundary regression check when a change affects an existing security guarantee or introduces a new one.
-- **Review against the agreed security requirements.** Block changes that violate an agreed guarantee. Document other material risks and obtain explicit owner approval before treating them as accepted.
+- **Require evidence for security guarantees.** When introducing or changing a guarantee, add regression coverage at the enforcing boundary. Follow the [security guarantee checks in `gfn-testing`](../gfn-testing/SKILL.md#security-guarantee-checks).
+- **Require owner approval to accept material security risks.** Record the decision in the project's designated source for accepted risks.
 
 ## Backward compatibility
 

@@ -80,6 +80,11 @@ They apply to any type of code: either programming code or infrastructure code (
 - Security decisions on structured identifiers (URLs, paths, hostnames, IPs, emails) must compare parsed components, never string prefixes or substrings.
 - Identify actors by immutable IDs, not by mutable names (usernames, display names, emails).
 - State or idempotency markers stored in places other users can write (comments, labels, descriptions, tags) must be authenticated by their author's identity before they are trusted.
+- **Require each layer to enforce only the security guarantees it can uphold.** Assign each guarantee to the layer that controls the operation across all relevant access paths. For example, an RPC server must authorize each request against the caller’s permissions for the requested method and resource. Client-side checks can prevent accidental calls. Server-side authorization must hold regardless of which client sends the request.
+- **Prefer built-in security controls.** Use established mechanisms for isolation, authorization, and integrity. Keep integration code focused on configuring and invoking those controls. Describe best-effort checks according to what they actually enforce.
+- **Preserve required workflows.** Keep the tools each workflow needs and run them with the minimum effective privileges. Treat code executed by a tool as having the privileges of that tool’s process.
+- **Require evidence for security guarantees.** When introducing or changing a guarantee, add regression coverage at the enforcing boundary. Follow the [security guarantee checks in `gfn-testing`](../gfn-testing/SKILL.md#security-guarantee-checks).
+- **Require owner approval to accept material security risks.** Record the decision in the project's designated source for accepted risks.
 
 ## Backward compatibility
 

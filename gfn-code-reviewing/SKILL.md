@@ -15,3 +15,4 @@ Review the change against skill `gfn-code` and every technology skill that appli
 5. Scope is every line the change adds or modifies, regardless of which file it lives in or where the file came from.
 6. Check that design rationale (specs, ADRs, comments) still matches the implementation it justifies.
 7. Evaluate the overall solution against requirements, established architecture, applicable ADRs, and simpler approaches. Ground findings in concrete impact and distinguish defects from optional improvements.
+8. When a change introduces or affects a security guarantee, verify the evidence required by the [security guarantee checks in `gfn-testing`](../gfn-testing/SKILL.md#security-guarantee-checks). Treat a violated guarantee or missing required evidence as a blocker.

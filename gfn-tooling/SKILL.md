@@ -22,6 +22,7 @@ Consider a container when:
 - The tool has heavy dependencies, requires conflicting versions, or would materially change a shared host or runner.
 - The tool is permitted to run but warrants reduced trust because its packaging, dependencies, or update channel are harder to control. Apply the project's supply-chain requirements to the image and its contents before execution.
 - The security model requires a separate execution boundary. For example, a stdio MCP server may need to run outside the proxy's credential context, with access limited to the resources the server needs.
+- The container can be subject of a considertion only when a tool already has a well-supported containerized image. 
 
 Use the container runtime available where the tool will run. Grant only the files, credentials, privileges, and network access required for the task. Use stdin and stdout when they are sufficient. For example, a Pandoc image can supply the LaTeX toolchain, read Markdown from stdin, and return a PDF on stdout without a workspace mount. If isolation is required, use an environment that provides the required boundary before running the tool.
 

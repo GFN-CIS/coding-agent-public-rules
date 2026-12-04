@@ -22,6 +22,7 @@ frontmatter must equal the directory name. CI (`scripts/check-skills.py`) enforc
 | `gfn-terraform` | Terraform / OpenTofu / terragrunt (`.tf`) |
 | `gfn-ansible` | Ansible playbooks and roles |
 | `gfn-ci-cd` | CI/CD pipelines, builds, deployments |
+| `gfn-tooling` | Tool installation, versioning, and isolation for development and CI/CD |
 | `gfn-docker` | Dockerfiles and long-lived containers |
 | `gfn-infrastructure` | Infrastructure declarations in any technology |
 | `gfn-kubernetes` | Kubernetes manifests and Helm charts |

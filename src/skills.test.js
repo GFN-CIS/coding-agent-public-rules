@@ -92,6 +92,7 @@ test("parseSkill throws on broken frontmatter", () => {
   // same delimiter rule as scripts/check-skills.py: no leading whitespace, trailing allowed
   assert.throws(() => parseSkill("d", "/x/SKILL.md", " ---\nname: d\n---\nb"), /\/x\/SKILL\.md/);
   assert.equal(parseSkill("d", "/x/SKILL.md", "--- \nname: d\n---\t\nb").name, "d");
+  assert.equal(parseSkill("d", "/x/SKILL.md", "\uFEFF---\nname: d\n---\nb").name, "d");
 });
 
 /**

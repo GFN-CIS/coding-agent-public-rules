@@ -139,6 +139,11 @@ class CheckSkillsTest(unittest.TestCase):
               "--- \nname: gfn-code\ndescription: Use when changing code\n---\t\nbody\n")
         self.assertEqual(self.check(), [])
 
+    def test_byte_order_mark_accepted_like_the_plugin_loader(self):
+        write(self.root, "gfn-code/SKILL.md",
+              "\ufeff---\nname: gfn-code\ndescription: Use when changing code\n---\nbody\n")
+        self.assertEqual(self.check(), [])
+
     def test_autoinvoke_not_boolean(self):
         write(self.root, "gfn-code/SKILL.md",
               "---\nname: gfn-code\ndescription: Use when x\nmetadata:\n  opencode/autoinvoke: nope\n---\nbody\n")
@@ -185,6 +190,35 @@ class OpencodeViewTest(unittest.TestCase):
     def test_unknown_skill(self):
         reg = self.registered() + [{"id": "gfn-ghost", "path": "/pkg/gfn-ghost/SKILL.md"}]
         self.assertTrue(any("'gfn-ghost'" in e for e in self.check(reg)))
+
+    def write_flags(self, flags):
+        write(self.root, "gfn-code/SKILL.md",
+              f"---\nname: gfn-code\ndescription: Use when changing code\n{flags}---\nbody\n")
+
+    def with_autoinvoke(self, value):
+        reg = self.registered()
+        if value is None:
+            reg[1].pop("autoinvoke", None)
+        else:
+            reg[1]["autoinvoke"] = value
+        return reg
+
+    def test_disable_model_invocation_registers_autoinvoke_false(self):
+        # the loader's fallback when metadata has no opencode/autoinvoke
+        self.write_flags("disable-model-invocation: true\n")
+        self.assertEqual(self.check(self.with_autoinvoke(False)), [])
+        self.assertTrue(any("gfn-code autoinvoke is None, file says False" in e
+                            for e in self.check(self.with_autoinvoke(None))))
+
+    def test_disable_model_invocation_coerced_like_the_loader(self):
+        self.write_flags('disable-model-invocation: "yes"\n')
+        self.assertEqual(self.check(self.with_autoinvoke(False)), [])
+        self.write_flags("disable-model-invocation: off\n")
+        self.assertEqual(self.check(self.with_autoinvoke(None)), [])
+
+    def test_metadata_autoinvoke_wins_over_disable_model_invocation(self):
+        self.write_flags("disable-model-invocation: true\nmetadata:\n  opencode/autoinvoke: true\n")
+        self.assertEqual(self.check(self.with_autoinvoke(True)), [])
 
     def test_field_mismatches(self):
         reg = self.registered()

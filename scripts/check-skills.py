@@ -40,7 +40,7 @@ ROOT_MD_ALLOWED = {"README.md", "AGENTS.md"}
 
 def split_frontmatter(text):
     """Split into (frontmatter_text, body) or (None, None, error_message)."""
-    lines = text.splitlines()
+    lines = text.removeprefix("\ufeff").splitlines()
     if not lines or lines[0].rstrip() != "---":
         return None, None, "missing frontmatter (file must start with '---')"
     for i in range(1, len(lines)):
@@ -61,6 +61,32 @@ def parse_frontmatter(text):
     if not isinstance(data, dict):
         return None, "frontmatter must parse to a mapping"
     return data, None
+
+
+def to_bool(value):
+    """Lenient boolean: the same coercion as toBool in src/skills.js."""
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)):
+        return True if value == 1 else False if value == 0 else None
+    if not isinstance(value, str):
+        return None
+    v = value.strip().lower()
+    if v in ("true", "yes", "on", "1"):
+        return True
+    if v in ("false", "no", "off", "0"):
+        return False
+    return None
+
+
+def expected_autoinvoke(meta):
+    """autoinvoke as src/skills.js derives it from the frontmatter: metadata
+    opencode/autoinvoke, else false when disable-model-invocation is truthy."""
+    metadata = meta.get("metadata")
+    explicit = to_bool(metadata.get("opencode/autoinvoke")) if isinstance(metadata, dict) else None
+    if explicit is not None:
+        return explicit
+    return False if to_bool(meta.get("disable-model-invocation")) else None
 
 
 def collect_errors(root):
@@ -160,11 +186,10 @@ def opencode_errors(root, registered):
         if err:
             continue  # already reported by collect_errors
         _, body, _ = split_frontmatter(text)
-        metadata = meta.get("metadata") if isinstance(meta.get("metadata"), dict) else {}
         want = {
             "name": meta.get("name"),
             "description": meta.get("description"),
-            "autoinvoke": metadata.get("opencode/autoinvoke"),
+            "autoinvoke": expected_autoinvoke(meta),
         }
         for field, value in want.items():
             if skill.get(field) != value:

@@ -51,5 +51,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
+          cache: npm
+      - run: npm ci # the tarball bundles its dependencies
       - run: python3 -m pip install pyyaml==6.0.3
       - run: scripts/e2e-opencode.sh "${{ matrix.opencode }}"

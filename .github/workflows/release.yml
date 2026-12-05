@@ -66,6 +66,9 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
+          cache: npm
+      - run: npm ci # npm pack silently drops bundled dependencies that are not installed
+      - run: node scripts/check-pack.mjs
       - name: Pack
         id: pack
         run: |

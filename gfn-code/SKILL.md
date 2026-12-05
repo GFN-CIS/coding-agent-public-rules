@@ -19,18 +19,18 @@ They apply to any type of code: either programming code or infrastructure code (
 ## Code quality
 
 - **Correctness first**: make behavior explicit; avoid “magic” defaults that change silently across environments.
-- **Separation of concerns**: keep business logic independent from presentation, transport, and persistence layers.
-- **Single responsibility**: functions/classes/modules should have one clear purpose.
-- **DRY, but not dogmatic**: deduplicate only when it reduces total complexity and maintenance cost.
-- **Keep it readable**: prefer clear names and small units of code over clever tricks.
+- **Responsibilities and boundaries.** Give each module, class, or function a clear purpose. Keep related behavior together and expose the smallest interface its callers need. Keep business logic independent of presentation, transport, and persistence.
+- **State and invariants.** Give each invariant a clear owner. Keep state transitions and domain-derived values with the model or module that owns them. Pass a domain value or object when the callee uses it as a unit. Use a narrower input when the callee needs only a subset. Define narrow contracts at trust and deployment boundaries.
+- **Reuse and readability.** Share logic when callers depend on the same behavior and the abstraction reduces complexity. Keep a wrapper when it expresses a domain operation, enforces a boundary, or adapts an interface.
 
-## Over engineering
-- Avoid excessive configurability. Always consider during the plan phase does something should be configurable or it could be constant? If unsure - ask user directly with list of all configuration entities you doubt about.
+## Abstractions and configuration
+
+- Add extension points, configuration options, and shared mechanisms for current requirements. Use the simplest representation that preserves the invariants and fits the project. Composition is usually the simpler choice for independently varying behavior. Use inheritance when variants share a stable contract and a genuinely common lifecycle.
+- Separate runtime-specific code from code shared across deployable components. Put a genuinely shared contract or invariant in a neutral dependency. Small pieces of incidental logic can stay local when sharing would couple independent components.
 
 ## Naming consistency
-- Some languages platforms or frameworks can denote best practices for naming styles and structures. In this case the model should consider it as well and choose best fit approach.
-- entities names styling should be consistent within parent entity->module->project for same entity classes. e.g. if parent entity uses snake_case for variables - model should use it, if parent uses CamelCase for variables - model should use it and so forth.  
-- entities naming structure should  be consistent within project for the same class and function of entities. For example, if some flag variables within module has structure flag_entity_flagname model should consider use it instead of, say entity_flag_flagname, or only flagname. 
+
+- Follow the language and project conventions. Name types for the domain concept or contract they represent. Include implementation details in a name when callers rely on them.
 
 ## Formatting and static analysis
 
@@ -57,6 +57,7 @@ They apply to any type of code: either programming code or infrastructure code (
 
 - Retry policy follows idempotency: retry idempotent reads on transient failures; never blindly retry non-idempotent writes. Where a write may have been applied, re-read state before deciding to retry.
 - Every external call has a timeout and a bounded retry budget. Waits, counts and sizes dictated by the remote side (Retry-After, rate-limit resets, page counts, payload sizes) are external input: cap them and fail fast beyond the cap.
+- Prefer documented structured output from external tools and services when available with the permissions the task already requires.
 
 ## Legacy dishonor
 
@@ -86,17 +87,19 @@ They apply to any type of code: either programming code or infrastructure code (
 - **Require evidence for security guarantees.** When introducing or changing a guarantee, add regression coverage at the enforcing boundary. Follow the [security guarantee checks in `gfn-testing`](../gfn-testing/SKILL.md#security-guarantee-checks).
 - **Require owner approval to accept material security risks.** Record the decision in the project's designated source for accepted risks.
 
-## Backward compatibility
+## Contracts and compatibility
 
- - Do not maintain backward compatibility unless explicitly instructed.
- - If you see potential backward compatibility issues - ask user explicitly wether to maintain backward compatibility.
- - For published interfaces and schemas, identify affected consumers and communicate breaking changes through the applicable versioning scheme. Do not introduce compatibility layers unless explicitly agreed.
+- Preserve observable behavior in a refactor. Keep published and supported interfaces, schemas, and persisted data compatible unless the agreed scope includes a breaking change.
+- For an intentional break, identify affected consumers and existing data. Use the applicable versioning and deprecation policy, and document the migration. Add transition mechanisms where supported consumers or existing data need them.
+- Express enforceable contracts with types, schemas, or validators. Reject invalid values at the owning boundary. Use defaults for omitted optional inputs only when the defaults are documented and safe for supported consumers and existing data.
+- Remove internal code and parameters made redundant by the change once you have checked callers, including indirect uses such as runtime registration. Treat changes to supported interfaces under the same compatibility rules.
 
 ## Configuration & portability
 
 - Configuration should be explicit, versioned (when appropriate), and documented.
 - Keep environment differences in config, not in code forks.
-- Do not duplicate configuration across multiple places without a single source of truth.
+- Give each setting one authoritative source. Generate or explicitly identify derived values and copies so that ownership and update paths stay clear.
+- Keep named constants and configuration near the scope that owns them. Document provenance, units, or constraints when they are needed to use or change a value safely.
 - Before adding an input, default, or mapping, check whether its value can be derived from existing metadata or provided by the platform. Avoid identity mappings and redundant transformations.
 - Never match the textual errors since they can be in another languages on some systems.
 
@@ -131,25 +134,18 @@ Documentation, comments, and runbooks are written for both humans and AI agents.
 ## Development practices
 
 - Before writing new code, first analyze the project for existing functionality that can be reused (internal utilities, shared modules, existing services, established patterns).
-- For migrations and replacements, establish existing behavior and agreed scope before editing. Preserve out-of-scope behavior, including execution order and external contracts, and identify intentional deviations.
+- For migrations and replacements, establish existing behavior and agreed scope before editing. Preserve behavior outside that scope. Identify which existing state needs conversion or reapplication. When normal change detection misses a contract change, use a deliberate trigger such as a schema version, revision, or hash of relevant inputs.
 - When replacing a foundation (library, framework, client, platform), re-evaluate everything that was shaped around the old one: wrappers, error mapping, retries, test doubles, comments, design rationale. Code that is still used but whose original reason no longer holds is leftover, same as dead code.
 - Adopt a dependency at the abstraction level it offers. Using a high-level library as a bare transport underneath a hand-written layer that duplicates its API needs a documented reason.
 - For platform/framework/language-specific rules, in addition to this skill, also load the relevant skill (e.g. `gfn-python`, `gfn-terraform`).
 - Avoid ad-hoc solutions. New changes must fit the project’s architecture and established patterns.
 - Avoid “hotfixes” when a proper solution is feasible. If a hotfix is unavoidable, align it with the user and document the trade-offs and follow-up plan.
 - Follow the code-organization principles used in the project (e.g., OOP-style codebases should remain OOP; modular codebases should remain modular; functional codebases should remain functional). If the requested functionality does not fit existing approaches, agree on the approach with the user before introducing a new paradigm.
-- Avoid unnecessary abstractions and overengineering.
-  - A strong signal an extracted helper is unnecessary is when it is called from only one place, and:
-    - the caller is under ~300 lines,
-    - inlining the logic would not reduce readability,
-    - inlining would not push the caller over ~300 lines,
-    - and there is no serious reason to keep it separate (e.g., a stable public API, reuse expected soon, complex test isolation, performance constraints, security boundaries).
 - Regularly sanity-check that we are not reinventing the wheel: prefer mature, actively maintained libraries/tools (as of 2026) over bespoke implementations.
 - Before adding a dependency for a narrow need, check whether the existing stack already covers it. Weigh the transitive footprint and the second set of failure modes, test doubles and updates it brings. Do not introduce a second client or stack for a protocol the project already speaks.
 - However, when a mature higher-level dependency would cover the need and replace hand-written code around a lower-level one, propose migrating to it rather than extending the low-level layer; agree the migration scope with the user before starting.
 - When introducing or using external dependencies, keep them up to date (as of 2026) unless the project documentation explicitly pins or forbids specific versions.
 - When considering a library/framework/plugin/etc., always verify that it is updated frequently enough and that the chosen version is current for the year 2026.
-- Always check for leftover/dead code introduced by refactors (unused functions, unreachable branches, stale TODOs, commented-out blocks). Ask the user for permission before removing it, and remove it only with explicit user approval.
 
 ## Testing (general expectations)
 

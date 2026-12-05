@@ -58,10 +58,12 @@ Copy or symlink the `gfn-*` directories into the harness's own skills directory.
 
 ## Releasing
 
-Users of the npm plugin get only tagged releases. Bump `version` in `package.json`,
-merge, then push a matching tag (`git tag v0.2.0 && git push origin v0.2.0`).
-`.github/workflows/release.yml` checks tag == version, runs the tests, attaches the
-attested tarball to a GitHub Release and publishes it to npm via trusted publishing (OIDC).
+Users of the npm plugin get only released versions. To cut one, bump `version` in
+`package.json` in the PR; merging it to `main` releases it. Merges that keep the version
+(rule edits, docs) publish nothing. `.github/workflows/release.yml` runs the tests, creates
+the `vX.Y.Z` tag and a GitHub Release with the attested tarball, and publishes that tarball
+to npm via trusted publishing (OIDC). A run that failed halfway is completed by the next
+push to `main` or by re-running the workflow.
 
 ## For human readers only
 

@@ -18,6 +18,8 @@ frontmatter must equal the directory name. CI (`scripts/check-skills.py`) enforc
 | `gfn-testing` | Writing or reviewing tests; any change needing test coverage |
 | `gfn-code-reviewing` | Any code review |
 | `gfn-code-health-check` | On-request quantitative code-health analysis (not auto-listed) |
+| `gfn-git-tickets` | Repository and external tickets, including references in pull requests, merge requests, and commits |
+| `gfn-jira-tickets` | Drafting and editing Jira tickets and formatting requested Smart Commits |
 | `gfn-python` | Python code (`.py`, `pyproject.toml`, Python tests) |
 | `gfn-terraform` | Terraform / OpenTofu / terragrunt (`.tf`) |
 | `gfn-ansible` | Ansible playbooks and roles |

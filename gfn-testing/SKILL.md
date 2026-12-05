@@ -42,7 +42,7 @@ Test languages:
  - For the programming language-specific projects (e.g. python, js, java, php, etc) - prefer using language-specific testing framework.
  - For the non-programming projects (pipes, contracts, terraform, ansible) prefer either using specific framework that best suit needs or using python testing framework.
  - The shell-script based tests should be used only as a last resort.
- - The data tests should avoid using "grep" for testing unless it is really fits best. Avoid using grep-like tests for the structured data. 
+ - For structured output, parse it and assert the specific values, fields, or relationships defined by the contract. Use exact text assertions when the text itself is part of that contract.
 
 Prefer tests that verify at least one of:
 
@@ -113,6 +113,12 @@ Keep each test focused on one scenario.
 - Control nondeterminism: freeze time, seed randomness, stub external calls, isolate filesystem.
 - Avoid shared mutable global state.
 - Every test must be runnable in parallel with others.
+
+## Refactoring and migrations
+
+- For a bug fix or an intentional behavior change, prefer a regression test that fails for the expected reason before changing the implementation, when practical.
+- Before a behavior-preserving refactor, confirm that the relevant tests pass. If the suite relies on internals that will change, move those assertions to supported behavior before replacing the implementation, when practical. Preserve the assertions that define the contract.
+- For migrations or changes that must reapply state, verify the upgrade path from a supported prior schema, version, or deployment state. Check that the intended state is reached and that rerunning a retryable migration is safe.
 
 ## Test naming and lifecycle
 

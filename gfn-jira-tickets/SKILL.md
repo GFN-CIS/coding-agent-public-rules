@@ -8,8 +8,16 @@ description: Use when drafting, creating, or editing Jira tickets, or when asked
 ## Draft or edit a ticket
 
 - Use the target project's template, issue types, and required fields. Take the priority, assignee, and other optional fields from the request or the project's conventions.
-- Write a specific summary and include enough context to explain why the work matters. For a task or story, describe the desired outcome and give observable acceptance criteria. For a bug, capture the affected environment or version, reproduction steps, and expected and observed behavior. Mark missing evidence as unknown.
+- Apply [Respect the Human Reader](../gfn-code/SKILL.md#respect-the-human-reader). Write a specific summary and give the reader the context needed to understand why the work matters. Refer to existing material when it already covers the details. For a task or story, describe the desired outcome and give observable acceptance criteria. For a bug, capture the affected environment or version, reproduction steps, and expected and observed behavior. Mark missing evidence as unknown.
 - Use Jira's relationship fields for confirmed parents, blockers, or related issues. Preserve unrelated fields when editing an existing ticket. For links from a Git change, follow [the ticket reference rules](../gfn-git-tickets/SKILL.md#reference-or-close-a-ticket).
+
+## Blocking links
+
+- Before linking, state which ticket blocks the other in plain language. Check the link type's configured outward and inward labels before assigning either ticket to an API field.
+- With the standard `Blocks` link type, if `PROJ-123` blocks `PROJ-456`, set `outwardIssue` to `PROJ-123` and `inwardIssue` to `PROJ-456` in the create-link request. Jira displays `blocks PROJ-456` on `PROJ-123` and `is blocked by PROJ-123` on `PROJ-456`.
+- When reading a ticket's `issuelinks`, the field identifies the other ticket and selects the label shown on the current ticket. Read back both tickets after writing the link and verify the labels match the intended dependency.
+
+See [Jira's issue linking model](https://developer.atlassian.com/cloud/jira/platform/issue-linking-model/) and the [create-link API](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-links/#api-rest-api-3-issuelink-post).
 
 ## Smart Commits
 

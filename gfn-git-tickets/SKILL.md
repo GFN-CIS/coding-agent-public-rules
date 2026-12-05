@@ -1,14 +1,15 @@
 ---
-name: gfn-git-work-items
-description: Use when drafting or editing a repository issue, a pull or merge request, or a commit message that references a work item. Covers ticket references and automatic closing in Git repositories.
+name: gfn-git-tickets
+description: Use when preparing tickets for a Git repository or referencing tickets from pull requests, merge requests, or commits. Covers built-in and external trackers and automatic closing.
 ---
 
-# Work Items in Git Repositories
+# Tickets and Git Changes
 
-## Repository issues and change requests
+## Tickets and change requests
 
-- Use the target repository's issue and change request templates. For an issue, write a specific title, explain the problem or desired result, and give reviewers a way to verify the outcome. For a bug, include the affected environment, reproduction steps, and expected and observed behavior where known.
-- In a pull or merge request, say what changed, why, and what was verified. Call out any part of a linked ticket that still needs work. Follow the repository's commit message convention.
+- Use the ticket tracker specified by the user or established by the project. If the project tracks work in an external tracker, use or create the ticket there as requested, then reference it from the pull or merge request. Avoid duplicating it as an issue on the repository host.
+- Use the owning tracker's project template. For a ticket, write a specific title, explain the problem or desired result, and give reviewers a way to verify the outcome. For a bug, include the affected environment, reproduction steps, and expected and observed behavior where known.
+- Use the repository's pull or merge request template. Say what changed, why, and what was verified. Call out any part of a linked ticket that still needs work. Follow the repository's commit message convention.
 
 ## Reference or close a ticket
 

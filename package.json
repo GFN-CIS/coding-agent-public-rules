@@ -28,7 +28,7 @@
     "access": "public"
   },
   "engines": {
-    "opencode": ">=2.0.0"
+    "opencode": ">=2.0.4"
   },
   "dependencies": {
     "yaml": "^2.9.1"

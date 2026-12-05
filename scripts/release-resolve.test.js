@@ -69,7 +69,7 @@ function fakeBin(dir, { gh, npmOut, npmCode = 0 }) {
   return bin;
 }
 
-function run(setup, fake) {
+function run(setup, fake, sha = setup.b) {
   const out = path.join(setup.dir, "out");
   fs.writeFileSync(out, "");
   const r = spawnSync("bash", [SCRIPT], {
@@ -78,7 +78,7 @@ function run(setup, fake) {
     env: {
       ...process.env,
       PATH: `${fakeBin(setup.dir, fake)}${path.delimiter}${process.env.PATH}`,
-      GITHUB_SHA: setup.b,
+      GITHUB_SHA: sha,
       GITHUB_REPOSITORY: "o/r",
       GITHUB_OUTPUT: out,
     },
@@ -104,9 +104,18 @@ test("a fresh version releases the pushed commit", () => {
   assert.deepEqual(r.outputs, { tag: "v1.2.3", sha: s.b, gh_release: "false", on_npm: "false", skip: "false" });
 });
 
-test("recovering a failed npm publish uses the tagged commit, not the newer one", () => {
+test("a newer commit does not finish a release tagged on an older one", () => {
+  // npm provenance would name the newer commit for the older commit's tarball
   const s = makeRepo({ tagA: true });
   const r = run(s, { gh: "found", npmOut: E404, npmCode: 1 });
+  assert.equal(r.status, 1);
+  assert.match(r.log, new RegExp(`Re-run the release workflow run of ${s.a} to finish v1\\.2\\.3`));
+  assert.equal(r.outputs.skip, undefined);
+});
+
+test("re-running the tagged commit's own run finishes a failed npm publish", () => {
+  const s = makeRepo({ tagA: true });
+  const r = run(s, { gh: "found", npmOut: E404, npmCode: 1 }, s.a);
   assert.equal(r.status, 0, r.log);
   assert.deepEqual(r.outputs, { tag: "v1.2.3", sha: s.a, gh_release: "true", on_npm: "false", skip: "false" });
 });

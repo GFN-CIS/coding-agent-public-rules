@@ -4,7 +4,10 @@
 # tag, sha, gh_release, on_npm and skip to $GITHUB_OUTPUT.
 #
 # One version is one revision: the commit the vX.Y.Z tag points at when the
-# tag exists, else the pushed commit ($GITHUB_SHA). Remote state is read three
+# tag exists, else the pushed commit ($GITHUB_SHA). A run may only publish its
+# own commit: npm provenance and the GitHub build attestation take the source
+# revision from $GITHUB_SHA, so finishing a release tagged on another commit
+# stops and names the workflow run to re-run instead. Remote state is read three
 # ways, and "absent" (HTTP 404, npm E404) is kept apart from "unknown" (a
 # timeout, an auth or registry error): anything this run would publish or
 # create depends on that state, so unknown stops the run instead of being
@@ -84,6 +87,8 @@ echo "$tag -> $sha; GitHub release: $gh_release, npm: $on_npm"
 if [ "$gh_release" = true ] && [ "$on_npm" = true ]; then
   echo "Release $tag exists on GitHub and npm; nothing to do."
   echo "skip=true" >>"$GITHUB_OUTPUT"
+elif [ "$sha" != "$GITHUB_SHA" ]; then
+  fail "$tag is $sha but this run is $GITHUB_SHA; its provenance would name the wrong commit. Re-run the release workflow run of $sha to finish $tag."
 else
   echo "skip=false" >>"$GITHUB_OUTPUT"
 fi

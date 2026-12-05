@@ -2,12 +2,14 @@
 """CI check: every rule document in this repo is a well-formed skill.
 
 Per <root>/<id>/SKILL.md:
-- frontmatter present: the text between the first '---' line and the next
-  '---' line, and it must parse (yaml.safe_load) to a mapping
+- frontmatter present: the text between a first line of '---' and the next
+  '---' line (no leading whitespace, trailing whitespace allowed: the same rule
+  as the plugin loader in src/skills.js), parsing (yaml.safe_load) to a mapping
 - name: a str matching ^gfn-[a-z0-9]+(-[a-z0-9]+)*$, at most 64 chars,
   and equal to the parent directory name
 - description: a non-empty str after strip, at most 1024 chars
-- metadata, when present, is a mapping
+- metadata, when present, is a mapping; its opencode/autoinvoke, when present,
+  is a boolean
 - the body after the closing '---' is non-empty after strip
 
 Repo-wide:
@@ -18,7 +20,13 @@ Repo-wide:
 - README.md carries no skill description
 - every backticked `gfn-...` id in any SKILL.md body or in README.md
   matches an existing skill directory
+
+With --opencode FILE (the `data` array of OpenCode's skill.list, written by
+scripts/e2e-opencode.sh), additionally: OpenCode registered every gfn-* skill
+exactly once, with the id, name, description, autoinvoke and body the files
+declare, from a <id>/SKILL.md path.
 """
+import json
 import re
 import sys
 from pathlib import Path
@@ -33,10 +41,10 @@ ROOT_MD_ALLOWED = {"README.md", "AGENTS.md"}
 def split_frontmatter(text):
     """Split into (frontmatter_text, body) or (None, None, error_message)."""
     lines = text.splitlines()
-    if not lines or lines[0].strip() != "---":
+    if not lines or lines[0].rstrip() != "---":
         return None, None, "missing frontmatter (file must start with '---')"
     for i in range(1, len(lines)):
-        if lines[i].strip() == "---":
+        if lines[i].rstrip() == "---":
             return "\n".join(lines[1:i]), "\n".join(lines[i + 1:]), None
     return None, None, "frontmatter not closed (missing closing '---')"
 
@@ -95,6 +103,8 @@ def collect_errors(root):
         metadata = meta.get("metadata")
         if metadata is not None and not isinstance(metadata, dict):
             errors.append(f"{rel}: metadata must be a mapping")
+        elif metadata and not isinstance(metadata.get("opencode/autoinvoke", False), bool):
+            errors.append(f"{rel}: metadata opencode/autoinvoke must be true or false")
         _, body, body_err = split_frontmatter(text)
         if not body_err and not body.strip():
             errors.append(f"{rel}: body is empty after frontmatter")
@@ -128,17 +138,64 @@ def collect_errors(root):
     return errors
 
 
-def main():
+def opencode_errors(root, registered):
+    """Compare OpenCode's registered gfn-* skills with what the files declare."""
+    root = Path(root)
+    errors = []
+    by_id = {}
+    for skill in registered:
+        if str(skill.get("id", "")).startswith("gfn-"):
+            by_id.setdefault(skill["id"], []).append(skill)
+    expected = sorted(p.name for p in root.glob("gfn-*/") if (p / "SKILL.md").is_file())
+    for skill_id in sorted(set(by_id) - set(expected)):
+        errors.append(f"opencode: registered {skill_id!r}, which has no {skill_id}/SKILL.md")
+    for skill_id in expected:
+        found = by_id.get(skill_id, [])
+        if len(found) != 1:
+            errors.append(f"opencode: {skill_id!r} registered {len(found)} times, expected once")
+            continue
+        skill = found[0]
+        text = (root / skill_id / "SKILL.md").read_text(encoding="utf-8")
+        meta, err = parse_frontmatter(text)
+        if err:
+            continue  # already reported by collect_errors
+        _, body, _ = split_frontmatter(text)
+        metadata = meta.get("metadata") if isinstance(meta.get("metadata"), dict) else {}
+        want = {
+            "name": meta.get("name"),
+            "description": meta.get("description"),
+            "autoinvoke": metadata.get("opencode/autoinvoke"),
+        }
+        for field, value in want.items():
+            if skill.get(field) != value:
+                errors.append(f"opencode: {skill_id} {field} is {skill.get(field)!r}, file says {value!r}")
+        if (skill.get("content") or "").strip() != body.strip():
+            errors.append(f"opencode: {skill_id} content differs from the SKILL.md body")
+        if not Path(skill.get("path") or "").as_posix().endswith(f"/{skill_id}/SKILL.md"):
+            errors.append(f"opencode: {skill_id} path {skill.get('path')!r} is not <root>/{skill_id}/SKILL.md")
+    return errors
+
+
+def main(argv):
     root = Path(__file__).resolve().parent.parent
     errors = collect_errors(root)
+    checked = "all skills valid"
+    if argv[:1] == ["--opencode"] and len(argv) == 2:
+        registered = json.loads(Path(argv[1]).read_text(encoding="utf-8"))
+        errors += opencode_errors(root, registered)
+        count = sum(1 for s in registered if str(s.get("id", "")).startswith("gfn-"))
+        checked += f"; OpenCode registered {count} gfn-* skills as the files declare them"
+    elif argv:
+        print("usage: check-skills.py [--opencode SKILL_LIST_JSON]")
+        return 2
     for err in errors:
         print(f"ERROR: {err}")
     if errors:
         print(f"{len(errors)} problem(s) found")
         return 1
-    print("OK: all skills valid")
+    print(f"OK: {checked}")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

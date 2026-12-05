@@ -13,7 +13,8 @@ description: Use when preparing tickets for a Git repository or referencing tick
 
 ## Reference or close a ticket
 
+- Before writing a pull or merge request description with ticket references, consult the repository's contribution guidelines and the documentation for the integrations the project uses between its source control platform (SCM) and ticket tracker. Check where to put the ticket reference, which syntax the integration recognizes, and which forms trigger comments, status transitions, or closure.
 - Use the ticket tracker's canonical identifier or URL. For a reference without closing, use the repository's convention, such as `Refs #123` for an issue in the same repository or `Refs PROJ-123` for an integrated tracker. Use a direct ticket URL when a short reference is ambiguous or the integration is unknown.
-- Use a closing reference only when the change fully addresses the ticket and the user or documented project workflow calls for closing it. Verify that the repository host and tracker support the syntax, the integration permits the transition, and the change targets the required branch. Use an ordinary reference if those conditions are unknown.
+- Use a closing reference only when the change fully addresses the ticket and the user or documented project workflow calls for closing it. Verify that the configured integration permits the transition and that the change targets the required branch. Use an ordinary reference if those conditions are unknown.
 - Prefer `Closes` in the pull or merge request description where supported. Treat `Fixes` and `Resolves` as closing keywords where the host or integration recognizes them. Use the syntax for that tracker and one closing reference per ticket.
 - Check the final description and relevant commit messages for unintended closing references, including text generated from branch names or templates. Verify the actual ticket status before reporting it as closed.

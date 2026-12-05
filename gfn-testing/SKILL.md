@@ -80,6 +80,12 @@ Always choose the lowest-cost test type that reliably validates the behavior.
 - Production interfaces do not carry test-only parameters; stub at the transport boundary instead.
 - Shared test data (identities, entities, payloads) is defined once in fixtures or factories; duplicated test data drifts silently.
 
+### Security guarantee checks
+
+- **Exercise the highest-impact prohibited operations first.** Send well-formed requests to the enforcing component using a dedicated test identity with the restricted role and the policy under test. Confirm that a permitted operation succeeds under the same identity and configuration.
+- **Verify the denial and its effects.** Assert the authorization outcome from the enforcing component, using a stable error code where available. Check for unintended state changes and data disclosure, including partial effects. Client-side rejection, malformed input, missing fixtures, and unrelated errors leave the guarantee unverified.
+- **Use isolated, disposable resources for destructive operations.** Use synthetic data in an environment that contains only test resources. For a read-only database role, confirm a read succeeds, then attempt bulk deletion, table truncation, and dropping a test schema or database where supported. Require authorization denials and verify that the data and objects remain intact.
+
 ## Test placement (where tests live)
 
 - **Unit tests** should live *next to the code they test* : inside/near the module/package in folder like 'tests' or another best-practice language or framework-specific folder.

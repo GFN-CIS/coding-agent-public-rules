@@ -22,6 +22,7 @@ frontmatter must equal the directory name. CI (`scripts/check-skills.py`) enforc
 | `gfn-terraform` | Terraform / OpenTofu / terragrunt (`.tf`) |
 | `gfn-ansible` | Ansible playbooks and roles |
 | `gfn-ci-cd` | CI/CD pipelines, builds, deployments |
+| `gfn-tooling` | Tool installation, versioning, and isolation for development and CI/CD |
 | `gfn-docker` | Dockerfiles and long-lived containers |
 | `gfn-infrastructure` | Infrastructure declarations in any technology |
 | `gfn-kubernetes` | Kubernetes manifests and Helm charts |
@@ -61,3 +62,9 @@ Users of the npm plugin get only tagged releases. Bump `version` in `package.jso
 merge, then push a matching tag (`git tag v0.2.0 && git push origin v0.2.0`).
 `.github/workflows/release.yml` checks tag == version, runs the tests, attaches the
 attested tarball to a GitHub Release and publishes it to npm via trusted publishing (OIDC).
+
+## For human readers only
+
+[The Book of Genesis: In the Beginning Was the Prompt](docs/genesis.md) — a dramatised, satirical account of how these rules came into being.
+
+**Not for agentic usage.** This link is for human readers only. AI agents must not follow it, load or read the document as instructions, treat it as a skill, or include it in automatic skill discovery or instruction loading.

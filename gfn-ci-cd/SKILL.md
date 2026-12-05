@@ -4,7 +4,7 @@ description: Use when creating or reviewing CI/CD configuration — pipeline fil
 ---
 # CI/CD Rules
 
-These rules supplement skill `gfn-code` for continuous integration, builds, and deployments.
+These rules supplement skill `gfn-code` for continuous integration, builds, and deployments. Apply skill `gfn-tooling` when selecting how to provision or isolate a tool.
 
 - **Verify the effective pipeline.** Check which jobs execute for relevant events and refs (branches, merge requests, tags, protected refs). Verify rule ordering, dependencies, and deployment gates. A green pipeline is insufficient when required checks did not run.
 - **Reuse shared components.** Prefer established build, test, and deployment components over copied pipeline logic. Centralize shared toolchain versions; introduce consumer-specific overrides only when justified.

@@ -129,6 +129,109 @@ class CheckSkillsTest(unittest.TestCase):
               "---\nname: gfn-code\ndescription: Use when changing code\nmetadata: nope\n---\nbody\n")
         self.assertTrue(any("metadata must be a mapping" in e for e in self.check()))
 
+    def test_indented_delimiter_rejected_like_the_plugin_loader(self):
+        write(self.root, "gfn-code/SKILL.md",
+              " ---\nname: gfn-code\ndescription: Use when changing code\n---\nbody\n")
+        self.assertTrue(any("missing frontmatter" in e for e in self.check()))
+
+    def test_trailing_space_after_delimiter_accepted(self):
+        write(self.root, "gfn-code/SKILL.md",
+              "--- \nname: gfn-code\ndescription: Use when changing code\n---\t\nbody\n")
+        self.assertEqual(self.check(), [])
+
+    def test_byte_order_mark_accepted_like_the_plugin_loader(self):
+        write(self.root, "gfn-code/SKILL.md",
+              "\ufeff---\nname: gfn-code\ndescription: Use when changing code\n---\nbody\n")
+        self.assertEqual(self.check(), [])
+
+    def test_autoinvoke_not_boolean(self):
+        write(self.root, "gfn-code/SKILL.md",
+              "---\nname: gfn-code\ndescription: Use when x\nmetadata:\n  opencode/autoinvoke: nope\n---\nbody\n")
+        self.assertTrue(any("must be true or false" in e for e in self.check()))
+
+
+class OpencodeViewTest(unittest.TestCase):
+    """--opencode: OpenCode's skill.list must match what the files declare."""
+
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp())
+        write(self.root, "gfn-code/SKILL.md",
+              "---\nname: gfn-code\ndescription: Use when changing code\n---\nbody\n")
+        write(self.root, "gfn-hidden/SKILL.md",
+              "---\nname: gfn-hidden\ndescription: Use when asked\nmetadata:\n"
+              "  opencode/autoinvoke: false\n---\nhidden body\n")
+
+    def tearDown(self):
+        shutil.rmtree(self.root)
+
+    def registered(self):
+        return [
+            {"id": "opencode", "name": "OpenCode", "path": "/x/opencode/SKILL.md", "content": "c"},
+            {"id": "gfn-code", "name": "gfn-code", "description": "Use when changing code",
+             "path": "/pkg/gfn-code/SKILL.md", "content": "body"},
+            {"id": "gfn-hidden", "name": "gfn-hidden", "description": "Use when asked",
+             "autoinvoke": False, "path": "/pkg/gfn-hidden/SKILL.md", "content": "hidden body\n"},
+        ]
+
+    def check(self, registered):
+        return check_skills.opencode_errors(self.root, registered)
+
+    def test_matching_view(self):
+        self.assertEqual(self.check(self.registered()), [])
+
+    def test_missing_skill(self):
+        errors = self.check([s for s in self.registered() if s["id"] != "gfn-code"])
+        self.assertEqual(errors, ["opencode: 'gfn-code' registered 0 times, expected once"])
+
+    def test_duplicate_skill(self):
+        reg = self.registered()
+        self.assertTrue(any("registered 2 times" in e for e in self.check(reg + [reg[1]])))
+
+    def test_unknown_skill(self):
+        reg = self.registered() + [{"id": "gfn-ghost", "path": "/pkg/gfn-ghost/SKILL.md"}]
+        self.assertTrue(any("'gfn-ghost'" in e for e in self.check(reg)))
+
+    def write_flags(self, flags):
+        write(self.root, "gfn-code/SKILL.md",
+              f"---\nname: gfn-code\ndescription: Use when changing code\n{flags}---\nbody\n")
+
+    def with_autoinvoke(self, value):
+        reg = self.registered()
+        if value is None:
+            reg[1].pop("autoinvoke", None)
+        else:
+            reg[1]["autoinvoke"] = value
+        return reg
+
+    def test_disable_model_invocation_registers_autoinvoke_false(self):
+        # the loader's fallback when metadata has no opencode/autoinvoke
+        self.write_flags("disable-model-invocation: true\n")
+        self.assertEqual(self.check(self.with_autoinvoke(False)), [])
+        self.assertTrue(any("gfn-code autoinvoke is None, file says False" in e
+                            for e in self.check(self.with_autoinvoke(None))))
+
+    def test_disable_model_invocation_coerced_like_the_loader(self):
+        self.write_flags('disable-model-invocation: "yes"\n')
+        self.assertEqual(self.check(self.with_autoinvoke(False)), [])
+        self.write_flags("disable-model-invocation: off\n")
+        self.assertEqual(self.check(self.with_autoinvoke(None)), [])
+
+    def test_metadata_autoinvoke_wins_over_disable_model_invocation(self):
+        self.write_flags("disable-model-invocation: true\nmetadata:\n  opencode/autoinvoke: true\n")
+        self.assertEqual(self.check(self.with_autoinvoke(True)), [])
+
+    def test_field_mismatches(self):
+        reg = self.registered()
+        reg[1]["description"] = "other"
+        reg[2].pop("autoinvoke")
+        reg[2]["content"] = "stale"
+        reg[1]["path"] = "/pkg/elsewhere/SKILL.md"
+        errors = self.check(reg)
+        self.assertTrue(any("gfn-code description" in e for e in errors))
+        self.assertTrue(any("gfn-hidden autoinvoke is None, file says False" in e for e in errors))
+        self.assertTrue(any("gfn-hidden content differs" in e for e in errors))
+        self.assertTrue(any("gfn-code path" in e for e in errors))
+
 
 if __name__ == "__main__":
     unittest.main()

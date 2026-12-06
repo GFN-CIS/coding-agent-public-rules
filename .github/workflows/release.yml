@@ -1,0 +1,130 @@
+# Release on every push to main (i.e. a merged PR) whose package.json version
+# is not yet both a GitHub release and an npm version. Bump "version" in the PR
+# to cut a release; pushes that keep the version (rule edits, docs, CI) are no-ops.
+#
+# A run publishes only its own commit: npm provenance and the build attestation
+# name $GITHUB_SHA as the source. scripts/release-resolve.sh decides what is
+# still missing, stops when GitHub or npm cannot be read, and stops when the
+# version's tag points at another commit; finish that release by re-running the
+# workflow run of the tagged commit.
+name: release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      skip: ${{ steps.version.outputs.skip }}
+      gh_release: ${{ steps.version.outputs.gh_release }}
+      on_npm: ${{ steps.version.outputs.on_npm }}
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Resolve version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # Tested in scripts/release-resolve.test.js.
+        run: bash scripts/release-resolve.sh
+
+  # The PR checks again, including the plugin inside real OpenCode releases: a
+  # runtime incompatibility must block publishing, not just turn a badge red.
+  checks:
+    needs: resolve
+    if: needs.resolve.outputs.skip == 'false'
+    uses: ./.github/workflows/check-skills.yml
+
+  # Publishes a GitHub Release (creating the tag) with the npm pack tarball, its
+  # SHA-256 and a Sigstore build-provenance bundle; the assets let anyone verify
+  # that the tag content was built by this workflow.
+  release:
+    needs: [resolve, checks]
+    if: needs.resolve.outputs.gh_release == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      TAG: ${{ needs.resolve.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci # npm pack silently drops bundled dependencies that are not installed
+      - run: node scripts/check-pack.mjs
+      - name: Pack
+        id: pack
+        run: |
+          file=$(npm pack --silent)
+          sha256sum "$file" > SHA256SUMS
+          echo "file=$file" >> "$GITHUB_OUTPUT"
+      - id: attest
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: ${{ steps.pack.outputs.file }}
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FILE: ${{ steps.pack.outputs.file }}
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        run: |
+          cp "$BUNDLE" "${FILE}.sigstore.json"
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$TAG" \
+            --generate-notes --latest "$FILE" "${FILE}.sigstore.json" SHA256SUMS
+
+  # Publishes the release tarball (same bytes as the attested asset) to npm through
+  # trusted publishing: npm authenticates this workflow via OIDC, no token exists.
+  # The trusted publisher on npmjs.com is bound to release.yml and environment "npm";
+  # the environment admits only the main branch. Runs after "release" or, when
+  # the GitHub release already exists, right after the checks.
+  npm:
+    needs: [resolve, checks, release]
+    if: >-
+      !cancelled() && !failure()
+      && needs.resolve.outputs.skip == 'false' && needs.resolve.outputs.on_npm == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      TAG: ${{ needs.resolve.outputs.tag }}
+    steps:
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: npm supports trusted publishing
+        run: |
+          # OIDC trusted publishing needs npm >= 11.5.1.
+          node -e '
+            const [a, b, c] = process.argv[1].split(".").map(Number);
+            if (a * 1e6 + b * 1e3 + c < 11005001) {
+              console.error("::error::npm " + process.argv[1] + " < 11.5.1");
+              process.exit(1);
+            }' "$(npm --version)"
+      - name: Download release tarball
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "*.tgz" --pattern SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - run: npm publish ./*.tgz --provenance --access public

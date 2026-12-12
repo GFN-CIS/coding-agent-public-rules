@@ -8,6 +8,8 @@ This document defines organization-wide, **language-agnostic** engineering rules
 It intentionally avoids project-, framework-, vendor-, and repository-specific guidance.
 They apply to any type of code: either programming code or infrastructure code (ansible, terraform/tofu, etc).
 
+Always apply `gfn-architecture` alongside these rules. Repeat its pattern check on the finished implementation before declaring the task complete.
+
 ## Non-negotiables
 
 - **Language**: production code comments, docstrings, commit messages, and public-facing developer docs must be written in **English**.

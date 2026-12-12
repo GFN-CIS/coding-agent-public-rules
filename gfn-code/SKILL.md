@@ -14,20 +14,13 @@ Always apply `gfn-architecture` alongside these rules. Repeat its pattern check 
 
 - **Language**: production code comments, docstrings, commit messages, and public-facing developer docs must be written in **English**.
 - **No secrets / no sensitive data**: never hardcode credentials, tokens, private keys, internal URLs, customer data, or any confidential identifiers.
-- **No environment-specific hardcoding**: domains, tenant/customer names, branding assets, and deployment-specific behavior must be driven by **configuration**, not `if/else` forks.
 - **Consistency over preference**: follow the established style within a file/module/package unless there is a deliberate refactor.
 - **No code-local requirement relaxation declarations** : if something is relaxed against the best practices, this relaxation must reside in appropriate ADR/Accepted Risk/Release notes of the repository or project. The comments in code/tests/whatever must only refer to it. The motivation: model could put relaxation on it's own into comment and treat it as a carved in stone. This relaxation will be hardly traceable. The single source of relaxations is much better traceable.
 
 ## Code quality
 
 - **Correctness first**: make behavior explicit; avoid “magic” defaults that change silently across environments.
-- **Separation of concerns**: keep business logic independent from presentation, transport, and persistence layers.
-- **Single responsibility**: functions/classes/modules should have one clear purpose.
-- **DRY, but not dogmatic**: deduplicate only when it reduces total complexity and maintenance cost.
 - **Keep it readable**: prefer clear names and small units of code over clever tricks.
-
-## Over engineering
-- Avoid excessive configurability. Always consider during the plan phase does something should be configurable or it could be constant? If unsure - ask user directly with list of all configuration entities you doubt about.
 
 ## Naming consistency
 - Some languages platforms or frameworks can denote best practices for naming styles and structures. In this case the model should consider it as well and choose best fit approach.
@@ -53,16 +46,12 @@ Always apply `gfn-architecture` alongside these rules. Repeat its pattern check 
   - and returning to a safe, predictable state.
 - Prefer returning structured errors or raising exceptions over returning ambiguous values.
 - When wrapping errors into a common type, preserve the cause category (authentication, authorization, not found, conflict, rate limit, transient, malformed response) and the original status. Callers branch on it; collapsing categories turns operational failures into data errors.
-- Map third-party errors in one place, not per call site.
+- Never match errors by message text. Messages may be localized.
 
 ## Calls to external systems
 
 - Retry policy follows idempotency: retry idempotent reads on transient failures; never blindly retry non-idempotent writes. Where a write may have been applied, re-read state before deciding to retry.
 - Every external call has a timeout and a bounded retry budget. Waits, counts and sizes dictated by the remote side (Retry-After, rate-limit resets, page counts, payload sizes) are external input: cap them and fail fast beyond the cap.
-
-## Legacy dishonor
-
-- If the part of code is copypasted from another code do not honor in by default as a good one just for the reason it pre-existed. If that copypasted code presents not optimal approach: inform user.
 
 ## Logging & observability
 
@@ -82,25 +71,18 @@ Always apply `gfn-architecture` alongside these rules. Repeat its pattern check 
 - Security decisions on structured identifiers (URLs, paths, hostnames, IPs, emails) must compare parsed components, never string prefixes or substrings.
 - Identify actors by immutable IDs, not by mutable names (usernames, display names, emails).
 - State or idempotency markers stored in places other users can write (comments, labels, descriptions, tags) must be authenticated by their author's identity before they are trusted.
-- **Require each layer to enforce only the security guarantees it can uphold.** Assign each guarantee to the layer that controls the operation across all relevant access paths. For example, an RPC server must authorize each request against the caller’s permissions for the requested method and resource. Client-side checks can prevent accidental calls. Server-side authorization must hold regardless of which client sends the request.
-- **Prefer built-in security controls.** Use established mechanisms for isolation, authorization, and integrity. Keep integration code focused on configuring and invoking those controls. Describe best-effort checks according to what they actually enforce.
+- Apply the [security boundary rules in `gfn-architecture`](../gfn-architecture/SKILL.md#assign-ownership). For example, an RPC server must authorize each request against the caller's permissions for the requested method and resource, regardless of any client-side checks.
 - **Preserve required workflows.** Keep the tools each workflow needs and run them with the minimum effective privileges. Treat code executed by a tool as having the privileges of that tool’s process.
 - **Require evidence for security guarantees.** When introducing or changing a guarantee, add regression coverage at the enforcing boundary. Follow the [security guarantee checks in `gfn-testing`](../gfn-testing/SKILL.md#security-guarantee-checks).
 - **Require owner approval to accept material security risks.** Record the decision in the project's designated source for accepted risks.
 
 ## Backward compatibility
 
- - Do not maintain backward compatibility unless explicitly instructed.
- - If you see potential backward compatibility issues - ask user explicitly wether to maintain backward compatibility.
- - For published interfaces and schemas, identify affected consumers and communicate breaking changes through the applicable versioning scheme. Do not introduce compatibility layers unless explicitly agreed.
+- Follow [migrations and compatibility in `gfn-architecture`](../gfn-architecture/SKILL.md#migrations-and-compatibility). Communicate breaking changes through the applicable versioning scheme.
 
 ## Configuration & portability
 
-- Configuration should be explicit, versioned (when appropriate), and documented.
-- Keep environment differences in config, not in code forks.
-- Do not duplicate configuration across multiple places without a single source of truth.
-- Before adding an input, default, or mapping, check whether its value can be derived from existing metadata or provided by the platform. Avoid identity mappings and redundant transformations.
-- Never match the textual errors since they can be in another languages on some systems.
+- Follow the [configuration ownership rules in `gfn-architecture`](../gfn-architecture/SKILL.md#assign-ownership). Keep configuration explicit, documented and versioned where appropriate.
 
 ## Documentation
 
@@ -110,7 +92,6 @@ Always apply `gfn-architecture` alongside these rules. Repeat its pattern check 
   - **Function/method docstrings**: detailed behavior/contract, inputs/outputs, edge cases.
   - **Class/module docs**: the big picture, invariants, and links to the relevant functions/methods for details.
   - **Module/package README**: the most general overview (architecture/usage), linking to module/class docs.
-- Any deviation from the project’s current ideology/architecture or from common best practices must be documented: what we changed and why.
 - Public functions/methods/classes/modules must include docstrings (or the language’s equivalent structured API documentation comments) in the same style/format adopted by the repository (be consistent within the project). A docstring states the contract and what is not obvious from the name and signature; it does not restate the code. A private helper whose name and signature say everything needs none.
 - Keep docs close to the code they describe (README in the relevant directory/module): function/methods/classes/modules - in appropriate docstrings. Packages - in readme.md within package folder.
 - Update documentation when changing behavior, public APIs, or operational requirements.
@@ -132,23 +113,8 @@ Documentation, comments, and runbooks are written for both humans and AI agents.
 
 ## Development practices
 
-- Before writing new code, first analyze the project for existing functionality that can be reused (internal utilities, shared modules, existing services, established patterns).
-- For migrations and replacements, establish existing behavior and agreed scope before editing. Preserve out-of-scope behavior, including execution order and external contracts, and identify intentional deviations.
-- When replacing a foundation (library, framework, client, platform), re-evaluate everything that was shaped around the old one: wrappers, error mapping, retries, test doubles, comments, design rationale. Code that is still used but whose original reason no longer holds is leftover, same as dead code.
-- Adopt a dependency at the abstraction level it offers. Using a high-level library as a bare transport underneath a hand-written layer that duplicates its API needs a documented reason.
 - For platform/framework/language-specific rules, in addition to this skill, also load the relevant skill (e.g. `gfn-python`, `gfn-terraform`).
-- Avoid ad-hoc solutions. New changes must fit the project’s architecture and established patterns.
 - Avoid “hotfixes” when a proper solution is feasible. If a hotfix is unavoidable, align it with the user and document the trade-offs and follow-up plan.
-- Follow the code-organization principles used in the project (e.g., OOP-style codebases should remain OOP; modular codebases should remain modular; functional codebases should remain functional). If the requested functionality does not fit existing approaches, agree on the approach with the user before introducing a new paradigm.
-- Avoid unnecessary abstractions and overengineering.
-  - A strong signal an extracted helper is unnecessary is when it is called from only one place, and:
-    - the caller is under ~300 lines,
-    - inlining the logic would not reduce readability,
-    - inlining would not push the caller over ~300 lines,
-    - and there is no serious reason to keep it separate (e.g., a stable public API, reuse expected soon, complex test isolation, performance constraints, security boundaries).
-- Regularly sanity-check that we are not reinventing the wheel: prefer mature, actively maintained libraries/tools (as of 2026) over bespoke implementations.
-- Before adding a dependency for a narrow need, check whether the existing stack already covers it. Weigh the transitive footprint and the second set of failure modes, test doubles and updates it brings. Do not introduce a second client or stack for a protocol the project already speaks.
-- However, when a mature higher-level dependency would cover the need and replace hand-written code around a lower-level one, propose migrating to it rather than extending the low-level layer; agree the migration scope with the user before starting.
 - When introducing or using external dependencies, keep them up to date (as of 2026) unless the project documentation explicitly pins or forbids specific versions.
 - When considering a library/framework/plugin/etc., always verify that it is updated frequently enough and that the chosen version is current for the year 2026.
 - Always check for leftover/dead code introduced by refactors (unused functions, unreachable branches, stale TODOs, commented-out blocks). Ask the user for permission before removing it, and remove it only with explicit user approval.
@@ -158,12 +124,6 @@ Documentation, comments, and runbooks are written for both humans and AI agents.
 - Add/adjust tests when changing behavior.
 - Prefer fast, deterministic tests; isolate external dependencies.
 - Fix the root cause rather than encoding known bugs into tests.
-
-## Size & maintainability (guidelines)
-
-- If a function/method becomes hard to scan, split it.
-- If a file/module becomes a “dumping ground”, reorganize around responsibilities.
-- Prefer cohesive modules over large, interdependent ones.
 
 ## Private information
 

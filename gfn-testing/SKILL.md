@@ -77,7 +77,7 @@ Always choose the lowest-cost test type that reliably validates the behavior.
 
 - Test doubles encode our assumptions about external systems. Verify each external contract the code depends on (authentication, error shapes, status codes, pagination) at least once against the real system, in a sandbox, before relying on it, and again when the integration changes.
 - Live and E2E tests run under dedicated test identities with least privilege, provisioned as code; never under production identities.
-- Production interfaces do not carry test-only parameters; stub at the transport boundary instead.
+- Stub external calls at the transport boundary. Follow the [production interface rules in `gfn-architecture`](../gfn-architecture/SKILL.md#assign-ownership).
 - Shared test data (identities, entities, payloads) is defined once in fixtures or factories; duplicated test data drifts silently.
 
 ### Security guarantee checks
@@ -95,7 +95,7 @@ Always choose the lowest-cost test type that reliably validates the behavior.
   - **Project-level** E2E tests: when the scenario spans multiple modules/components or requires end-to-end wiring across the project.
 - Prefer **auto-discoverable** test locations/naming conventions for the given language/platform/framework so CI/CD can pick up new tests without manual configuration.
   - This avoids manual CI changes per test and prevents a single project-global test folder from growing into an unstructured dump.
- - Never put testing data like a fixtures or values which are used by tests only into the code. The test data must be placed close to test files.
+- Keep test-only data and fixtures close to the tests that use them.
 
 ## Structure: Arrange / Act / Assert
 

@@ -16,3 +16,4 @@ Review the change against skill `gfn-code` and every technology skill that appli
 6. Check that design rationale (specs, ADRs, comments) still matches the implementation it justifies.
 7. Evaluate the overall solution against requirements, established architecture, applicable ADRs, and simpler approaches. Ground findings in concrete impact and distinguish defects from optional improvements.
 8. When a change introduces or affects a security guarantee, verify the evidence required by the [security guarantee checks in `gfn-testing`](../gfn-testing/SKILL.md#security-guarantee-checks). Treat a violated guarantee or missing required evidence as a blocker.
+9. When a rule changes, trace the decision through its callers. Ask where a change to one case would require matching edits. If several paths independently encode the same choice, cite the locations and a case where they could disagree. A preference for a particular pattern alone is not a finding.

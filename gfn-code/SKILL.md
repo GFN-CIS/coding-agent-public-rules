@@ -128,6 +128,13 @@ Documentation, comments, and runbooks are written for both humans and AI agents.
 
 **The goal is not to minimize documentation. It is to maximize useful information while minimizing the reader's effort.**
 
+## Make decisions visible in the code
+
+- Before changing a rule, identify the decision it governs and the paths that rely on it. Give those paths one authoritative definition of the rule. A decision with its own invariant can justify a separate function even with a single caller.
+- Choose the simplest representation that lets a reader see the relevant cases together. For a lifecycle, make valid transitions visible. For precedence, show which rule wins when several match. A short conditional can express either clearly.
+- Check what callers decide before handing off control. If only the newest attempt may finish, passing just the newest attempt to the lifecycle function puts that policy in the caller. Keep the selection rule with the lifecycle decisions.
+- Keep independent decisions separate. Introduce a state machine library only when it simplifies the transition logic or enforces a required invariant.
+
 ## Development practices
 
 - Before writing new code, first analyze the project for existing functionality that can be reused (internal utilities, shared modules, existing services, established patterns).

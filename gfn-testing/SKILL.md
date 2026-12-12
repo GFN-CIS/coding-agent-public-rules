@@ -80,6 +80,11 @@ Always choose the lowest-cost test type that reliably validates the behavior.
 - Production interfaces do not carry test-only parameters; stub at the transport boundary instead.
 - Shared test data (identities, entities, payloads) is defined once in fixtures or factories; duplicated test data drifts silently.
 
+### Decision rules
+
+- For a changed decision, test the case that changed and the nearest case that should produce a different outcome. Derive expectations from the contract. Avoid reproducing the implementation's decision table in the test.
+- When history matters, exercise the sequence that distinguishes the cases. For example, if a newer attempt supersedes an older one, verify that a late result from the older attempt leaves the current result intact.
+
 ### Security guarantee checks
 
 - **Exercise the highest-impact prohibited operations first.** Send well-formed requests to the enforcing component using a dedicated test identity with the restricted role and the policy under test. Confirm that a permitted operation succeeds under the same identity and configuration.

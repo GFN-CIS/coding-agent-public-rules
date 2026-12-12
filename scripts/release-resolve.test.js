@@ -101,7 +101,7 @@ test("a fresh version releases the pushed commit", () => {
   const s = makeRepo();
   const r = run(s, { gh: "absent", npmOut: E404, npmCode: 1 });
   assert.equal(r.status, 0, r.log);
-  assert.deepEqual(r.outputs, { tag: "v1.2.3", sha: s.b, gh_release: "false", on_npm: "false", skip: "false" });
+  assert.deepEqual(r.outputs, { tag: "v1.2.3", sha: s.b, gh_release: "false", on_npm: "false", recover_assets: "false", skip: "false" });
 });
 
 test("a newer commit does not finish a release tagged on an older one", () => {
@@ -117,7 +117,7 @@ test("re-running the tagged commit's own run finishes a failed npm publish", () 
   const s = makeRepo({ tagA: true });
   const r = run(s, { gh: "found", npmOut: E404, npmCode: 1 }, s.a);
   assert.equal(r.status, 0, r.log);
-  assert.deepEqual(r.outputs, { tag: "v1.2.3", sha: s.a, gh_release: "true", on_npm: "false", skip: "false" });
+  assert.deepEqual(r.outputs, { tag: "v1.2.3", sha: s.a, gh_release: "true", on_npm: "false", recover_assets: "false", skip: "false" });
 });
 
 test("a complete release published from the tarball (no gitHead) is left alone without a warning", () => {
@@ -172,4 +172,63 @@ test("a release without its tag stops the run", () => {
   const r = run(s, { gh: "found", npmOut: E404, npmCode: 1 });
   assert.equal(r.status, 1);
   assert.match(r.log, /exists but its tag does not/);
+});
+
+function writeRecoveryManifests(repo, version, packageFields = {}) {
+  fs.writeFileSync(path.join(repo, "package.json"), JSON.stringify({ name: "pkg", version, ...packageFields }));
+  fs.writeFileSync(path.join(repo, "package-lock.json"), JSON.stringify({
+    name: "pkg", version, lockfileVersion: 3, packages: { "": { name: "pkg", version } },
+  }));
+}
+
+function makeRecoveryRepo({ changeSource = false, changeManifest = false } = {}) {
+  const { dir, repo } = makeRepo();
+  writeRecoveryManifests(repo, "0.1.0");
+  git(repo, "add", ".");
+  git(repo, "commit", "-qm", "Original 0.1.2 release source");
+  const a = git(repo, "rev-parse", "HEAD");
+  git(repo, "tag", "v0.1.2");
+  writeRecoveryManifests(repo, "0.1.2", changeManifest ? { description: "changed" } : {});
+  if (changeSource) fs.writeFileSync(path.join(repo, "README"), "different source");
+  git(repo, "add", ".");
+  git(repo, "commit", "-qm", "Bump release version");
+  return { dir, repo, a, b: git(repo, "rev-parse", "HEAD") };
+}
+
+test("recover v0.1.2 by attaching assets from the version-bump commit to the existing release", () => {
+  const s = makeRecoveryRepo();
+  const r = run(s, { gh: "found", npmOut: E404, npmCode: 1 });
+  assert.equal(r.status, 0, r.log);
+  assert.deepEqual(r.outputs, {
+    tag: "v0.1.2", sha: s.a, gh_release: "true", on_npm: "false", recover_assets: "true", skip: "false",
+  });
+  assert.match(r.log, new RegExp(`building ${s.b}`));
+  assert.equal(git(s.repo, "rev-parse", "v0.1.2"), s.a);
+});
+
+test("repeat release runs skip v0.1.2 once it is on npm", () => {
+  const s = makeRecoveryRepo({ changeSource: true });
+  const r = run(s, { gh: "found", npmOut: JSON.stringify({ version: "0.1.2" }) });
+  assert.equal(r.status, 0, r.log);
+  assert.equal(r.outputs.skip, "true");
+  assert.equal(r.outputs.recover_assets, "false");
+});
+
+test("v0.1.2 recovery refuses unrelated source or manifest changes", () => {
+  for (const [options, message] of [
+    [{ changeSource: true }, /changes outside the release fix/],
+    [{ changeManifest: true }, /Only version fields may change in package.json/],
+  ]) {
+    const r = run(makeRecoveryRepo(options), { gh: "found", npmOut: E404, npmCode: 1 });
+    assert.equal(r.status, 1);
+    assert.match(r.log, message);
+    assert.deepEqual(r.outputs, {});
+  }
+});
+
+test("v0.1.2 recovery requires the existing GitHub release", () => {
+  const r = run(makeRecoveryRepo(), { gh: "absent", npmOut: E404, npmCode: 1 });
+  assert.equal(r.status, 1);
+  assert.match(r.log, /whose package.json says 0\.1\.0/);
+  assert.deepEqual(r.outputs, {});
 });

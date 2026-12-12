@@ -6,7 +6,8 @@
 # name $GITHUB_SHA as the source. scripts/release-resolve.sh decides what is
 # still missing, stops when GitHub or npm cannot be read, and stops when the
 # version's tag points at another commit; finish that release by re-running the
-# workflow run of the tagged commit.
+# workflow run of the tagged commit. The resolver also handles the one-time
+# v0.1.2 recovery for a GitHub release created before the version bump.
 name: release
 on:
   push:
@@ -24,6 +25,7 @@ jobs:
     outputs:
       skip: ${{ steps.version.outputs.skip }}
       gh_release: ${{ steps.version.outputs.gh_release }}
+      recover_assets: ${{ steps.version.outputs.recover_assets }}
       on_npm: ${{ steps.version.outputs.on_npm }}
       tag: ${{ steps.version.outputs.tag }}
     steps:
@@ -45,12 +47,14 @@ jobs:
     if: needs.resolve.outputs.skip == 'false'
     uses: ./.github/workflows/check-skills.yml
 
-  # Publishes a GitHub Release (creating the tag) with the npm pack tarball, its
-  # SHA-256 and a Sigstore build-provenance bundle; the assets let anyone verify
-  # that the tag content was built by this workflow.
+  # Uploads the npm pack tarball, its SHA-256 and the build attestation.
+  # Normal releases create the tag here. Recovery attaches these files to the
+  # existing release; the attestation names the commit with the version bump.
   release:
     needs: [resolve, checks]
-    if: needs.resolve.outputs.gh_release == 'false'
+    if: >-
+      needs.resolve.outputs.gh_release == 'false'
+      || needs.resolve.outputs.recover_assets == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -59,6 +63,7 @@ jobs:
       attestations: write
     env:
       TAG: ${{ needs.resolve.outputs.tag }}
+      RECOVER_ASSETS: ${{ needs.resolve.outputs.recover_assets }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -86,8 +91,14 @@ jobs:
           BUNDLE: ${{ steps.attest.outputs.bundle-path }}
         run: |
           cp "$BUNDLE" "${FILE}.sigstore.json"
-          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$TAG" \
-            --generate-notes --latest "$FILE" "${FILE}.sigstore.json" SHA256SUMS
+          if [ "$RECOVER_ASSETS" = true ]; then
+            # A retry can replace this workflow's partially uploaded assets.
+            gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber \
+              "$FILE" "${FILE}.sigstore.json" SHA256SUMS
+          else
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$TAG" \
+              --generate-notes --latest "$FILE" "${FILE}.sigstore.json" SHA256SUMS
+          fi
 
   # Publishes the release tarball (same bytes as the attested asset) to npm through
   # trusted publishing: npm authenticates this workflow via OIDC, no token exists.

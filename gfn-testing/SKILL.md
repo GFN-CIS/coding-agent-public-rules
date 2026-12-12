@@ -41,7 +41,7 @@ Avoid tests that only check:
 Test languages:
  - For the programming language-specific projects (e.g. python, js, java, php, etc) - prefer using language-specific testing framework.
  - For the non-programming projects (pipes, contracts, terraform, ansible) prefer either using specific framework that best suit needs or using python testing framework.
- - The shell-script based tests should be used only as a last resort.
+ - Use shell-based tests only as a last resort. Apply the [automation rules in `gfn-architecture`](../gfn-architecture/SKILL.md#choose-how-to-automate-a-task) to any scripts that set up or run the tests.
  - The data tests should avoid using "grep" for testing unless it is really fits best. Avoid using grep-like tests for the structured data. 
 
 Prefer tests that verify at least one of:

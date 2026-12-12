@@ -1,6 +1,6 @@
 ---
 name: gfn-architecture
-description: Always use for every coding task, including fixes and refactoring, for all architecture and design work, and for every code or design review. Recognize patterns in the combined behavior. Check boundaries and look for higher-level implementations. Repeat the check on the finished code before declaring the task complete.
+description: Always use for every coding task, including fixes and refactoring, for all architecture and design work, and for every code or design review. Recognize patterns and look for higher-level tools that reduce maintenance, including in shell scripts and operational automation. Repeat the check on the finished code before declaring the task complete.
 ---
 # Architecture
 
@@ -19,11 +19,22 @@ Trace a representative case across function and module boundaries. Describe how 
 
 ## Reuse at the right level
 
+**Minimize the code the team has to own.** When a maintained library or tool meets the requirements, prefer it to writing and supporting the same behavior locally. Keep custom code focused on project-specific behavior. Include integration code and its tests when comparing maintenance costs.
+
 1. Before writing code, check the project for reusable functionality and established patterns. Reassess copied code on its merits and flag a poor inherited design to the user.
-2. When you recognize a pattern, search by its name for existing implementations. Before adding any dependency, check the existing stack and platform. Prefer mature, actively maintained libraries or tools over custom implementations when they fit. Verify the required behavior in the source or official documentation.
-3. Prefer a higher-level implementation that takes over the general mechanism while leaving the domain rules easy to read. Weigh the code removed against integration cost, transitive dependencies, additional failure modes, test doubles and maintenance. Do not add a second client or stack for an existing protocol.
+2. Before adding a dependency, check the existing stack and platform. When you recognize a pattern, search by its name for mature, actively maintained implementations. Verify the required behavior in the source or official documentation.
+3. Prefer higher-level implementations that take over the general mechanism and leave the domain rules easy to read. Weigh the code removed against transitive dependencies and additional failure modes. Do not add a second client or stack for an existing protocol.
 4. Use the abstraction a dependency offers. If you use a high-level library as bare transport and reproduce its API, document the reason. If a mature higher-level dependency can replace custom code around a lower-level one, propose the migration and agree its scope with the user before starting.
 5. Make the pattern recognizable in the structure of the code, including when a local implementation fits best. Refactor within scope. A reader should be able to see how the parts fit together from the code itself.
+
+## Choose how to automate a task
+
+Apply the same reuse rule to operational work. Start with an existing tool or a native platform feature. Choose how to implement any remaining automation by its expected lifetime and where it must run.
+
+- **One-off work.** Use ad hoc shell for exploration or a genuinely temporary operation. Keep it out of the repository. If future runs will rely on it, reassess the solution before committing it.
+- **Inline shell.** Limit shell in maintained workflows to simple operations such as a `sed` substitution or inline CI/CD steps that connect existing tools. Evaluate the whole operation even when it spans multiple steps.
+- **Long-lived automation.** Prefer Ansible over custom shell for repeatable operations so they remain portable across environments. This includes setup that runs only once per installation.
+- **Standalone shell scripts.** Commit a shell script only if Ansible cannot manage the target or the execution environment makes Ansible impractical or disproportionately costly. Check whether an existing control node can do the work. Explain the constraint in review and limit the script to the part that requires it.
 
 ## Assign ownership
 
@@ -42,7 +53,7 @@ Trace a representative case across function and module boundaries. Describe how 
 
 - Verify the result against the agreed contract, including any intentional changes. When a pattern applies, exercise a case that depends on its defining behavior.
 - Compare the solution with simpler alternatives in light of the requirements and applicable ADRs. Verify that the documented design rationale matches the implementation.
-- Check each new unit of code for opportunities to reuse or adapt existing behavior. Extend this check across the repository during a full review.
+- Check each new unit of code for reuse opportunities. Extend this check across the repository during a full review. Before committing and during review, check the diff for one-off scripts and commands that have grown into maintained automation.
 - For a pattern finding, identify the pieces that implement it together. Describe the maintenance burden or correctness risk. Explain which mechanics an alternative would replace and what integration would cost.
 
 ## Examples of pattern recognition

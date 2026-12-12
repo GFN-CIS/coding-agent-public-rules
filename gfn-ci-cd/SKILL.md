@@ -6,6 +6,7 @@ description: Use when creating or reviewing CI/CD configuration — pipeline fil
 
 These rules supplement skill `gfn-code` for continuous integration, builds, and deployments. Apply skill `gfn-tooling` when selecting how to provision or isolate a tool.
 
+- **Keep inline steps small.** Follow the [automation rules in `gfn-architecture`](../gfn-architecture/SKILL.md#choose-how-to-automate-a-task). A step can invoke a tool and pass its output to the next step. When commands start managing state or implementing recovery, apply the long-lived automation rules. This also applies inside reusable workflows and composite actions.
 - **Verify the effective pipeline.** Check which jobs execute for relevant events and refs (branches, merge requests, tags, protected refs). Verify rule ordering, dependencies, and deployment gates. A green pipeline is insufficient when required checks did not run.
 - **Reuse shared components.** Prefer established build, test, and deployment components over copied pipeline logic. Centralize shared toolchain versions; introduce consumer-specific overrides only when justified.
 - Apply the [build reuse rule in `gfn-architecture`](../gfn-architecture/SKILL.md#assign-ownership). Check whether the environment or zone actually changes the build inputs before expanding the build matrix.

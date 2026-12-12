@@ -1,6 +1,6 @@
 ---
 name: gfn-ansible
-description: Use when writing or reviewing Ansible playbooks and roles, e.g. `playbook.yml`, `roles/`, or `ansible.cfg`. Prefers modules over shell scripting, per-task become, and input validation/asserts before any system change.
+description: Use when writing or reviewing Ansible tasks, playbooks, roles or configuration. Require an equivalent module, role or library whenever available in place of ansible.builtin.command or ansible.builtin.shell.
 ---
 ## Required standards
 
@@ -8,11 +8,15 @@ Apply together with skills `gfn-code` and `gfn-infrastructure`.
 
 # Ansible Rules
 
-- Always prefer using Ansible modules and roles instead of shell scripting.
-- Avoid creating shell scripts from templates. Prefer standard shell + input data approach.
-- Avoid using global become for hosts. Use become only where needed on per-task or per-block level.
-- Input validations/system/environment assession and asserts within playbook/role should be made, if possible, before any changes introduced by role are made to the system.
+## Choose the implementation
 
+Apply the [automation rules in `gfn-architecture`](../gfn-architecture/SKILL.md#choose-how-to-automate-a-task) to the operation as a whole.
 
+- Do not use `ansible.builtin.shell` or `ansible.builtin.command` when an available module, role or library provides the required behavior. This also applies to short names and indirect calls through scripts or other command runners.
+- When only part of an operation lacks support, limit direct execution to that part. Use `ansible.builtin.command` for direct invocation. Use `ansible.builtin.shell` only when shell features are necessary.
+- Avoid generating shell scripts from templates. Pass input as data to a fixed command or script.
 
-  
+## Execution
+
+- Scope `become` to the tasks or blocks that need it. Avoid enabling it globally for a host.
+- Whenever possible, validate inputs and assert environment prerequisites before changing the system.

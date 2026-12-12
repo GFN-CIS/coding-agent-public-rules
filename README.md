@@ -14,6 +14,7 @@ frontmatter must equal the directory name. CI (`scripts/check-skills.py`) enforc
 
 | Skill | Applies to |
 |---|---|
+| `gfn-architecture` | Always for coding, architecture and design work, and code or design reviews |
 | `gfn-code` | Any code change, any language (application or infrastructure) |
 | `gfn-testing` | Writing or reviewing tests; any change needing test coverage |
 | `gfn-code-reviewing` | Any code review |

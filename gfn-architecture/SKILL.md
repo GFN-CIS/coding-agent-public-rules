@@ -44,14 +44,17 @@ Apply the same reuse rule to operational work. Start with an existing tool or a 
 - **Deployment.** Prefer separate releases for resources with independent lifetimes when removing one would destroy the other. Where several controllers manage a resource, identify which one owns each field so reconciliation preserves other controllers' changes.
 - **Builds.** Build once for identical inputs and reuse the artifact across deployment targets. Deployment fan-out alone does not require multiple builds.
 
-## Reassess the design when fixes move the failure
+## Recognize when a fix calls for design reassessment
 
-When preparing or reviewing a fix, reassess the design if either condition holds:
+When preparing or reviewing a fix, reassess the design if any of the following conditions apply.
 
 - The same behavioral guarantee fails again after an attempted fix, even through a different caller or failure path.
 - A fix resolves one failure path and introduces another by changing when an operation takes effect, how it waits, or which component owns the state.
+- The proposed fix requires bypassing the abstraction the component normally uses or changing a lower layer. This applies even to the first proposed fix.
 
 Apply this check during design review, code review, and re-review. State what callers should observe. Trace each failure against the design or code revision where it occurs. Cite the evidence and identify any shared design assumption. Use a scoped fix when the evidence shows a local cause.
+
+When a fix crosses an abstraction boundary, check how the component uses the abstraction against its documented contract. Explain why the fix needs to cross that boundary. Distinguish a demonstrated defect in the lower layer from a mismatch between the abstraction and the required behavior. For example, inspecting kernel traces to diagnose a TCP client is routine. A proposed change to the network driver to fix that client triggers reassessment.
 
 If the evidence points to a design problem, escalate before returning the review result or making another fix that relies on the same assumption. **A decision to change the architecture, component ownership, or an agreed contract may be made only through escalation.**
 
@@ -61,7 +64,7 @@ Escalate to that person or agent. Explain what failed, cite the evidence for the
 
 Wait for an explicit decision from someone with authority over the change before implementing it. When these rules require the user's agreement, obtain it through the escalation. Relay the decision back to the person or agent who raised the escalation.
 
-Continue investigation and verification within the agreed scope while waiting. Check both scenarios against the revised design in a design review. When implementation exists, verify the resulting behavior at the boundary where callers observe it.
+Continue investigation and verification within the agreed scope while waiting. During design review, check each identified failure scenario against the revised design. When implementation exists, verify the resulting behavior at the boundary where callers observe it.
 
 ## Migrations and compatibility
 

@@ -44,27 +44,23 @@ Apply the same reuse rule to operational work. Start with an existing tool or a 
 - **Deployment.** Prefer separate releases for resources with independent lifetimes when removing one would destroy the other. Where several controllers manage a resource, identify which one owns each field so reconciliation preserves other controllers' changes.
 - **Builds.** Build once for identical inputs and reuse the artifact across deployment targets. Deployment fan-out alone does not require multiple builds.
 
-## Recognize when a fix calls for design reassessment
+## When to revisit the design
 
-When preparing or reviewing a fix, reassess the design if any of the following conditions apply.
+When preparing a fix or reviewing it at any stage, revisit the design if any of these conditions apply.
 
-- The same behavioral guarantee fails again after an attempted fix, even through a different caller or failure path.
-- A fix resolves one failure path and introduces another by changing when an operation takes effect, how it waits, or which component owns the state.
-- The proposed fix requires bypassing the abstraction the component normally uses or changing a lower layer. This applies even to the first proposed fix.
+- The same guarantee fails again after an attempted fix, even for a different caller or through a different path.
+- A fix resolves one failure but introduces another by changing timing or state ownership.
+- The fix requires bypassing the component's usual abstraction or modifying a lower layer, even on the first attempt.
 
-Apply this check during design review, code review, and re-review. State what callers should observe. Trace each failure against the design or code revision where it occurs. Cite the evidence and identify any shared design assumption. Use a scoped fix when the evidence shows a local cause.
+State what callers should observe. Cite the design or code revision that demonstrates each failure and identify any shared assumption. Before crossing an abstraction boundary, verify that the component uses it correctly. Explain why the fix requires a lower layer, distinguishing a proven defect from a gap in the abstraction's contract.
 
-When a fix crosses an abstraction boundary, check how the component uses the abstraction against its documented contract. Explain why the fix needs to cross that boundary. Distinguish a demonstrated defect in the lower layer from a mismatch between the abstraction and the required behavior. For example, inspecting kernel traces to diagnose a TCP client is routine. A proposed change to the network driver to fix that client triggers reassessment.
+Keep the fix local when the evidence supports a local cause. **Escalate design problems before reporting review results or attempting another fix based on the same assumption.**
 
-If the evidence points to a design problem, escalate before returning the review result or making another fix that relies on the same assumption. **A decision to change the architecture, component ownership, or an agreed contract may be made only through escalation.**
+Use source history, reviews, tickets and ADRs to identify the person or agent who made the decision. Treat commit authorship as a lead. Escalate to that person or agent with evidence for the finding and attribution. State what decision you need. Each intermediary must forward the full escalation until it reaches that decision-maker. If they are unknown or unreachable, ask the task assigner to identify them or route the escalation to the current owner.
 
-Identify the person or agent who made the architectural decision at issue. Check the available source history, related pull or merge requests, tickets, and architecture decision records (ADRs). Use commit authorship as a lead and look for evidence of who made the decision.
+Before changing the architecture, component ownership or an agreed contract, obtain an explicit decision through escalation from someone authorized to approve the change. Obtain the user's agreement where required. Relay the decision to whoever raised the escalation.
 
-Escalate to that person or agent. Explain what failed, cite the evidence for the finding and the attribution, and state what decision is needed. When the delegation channel is needed to reach them, each intermediary, including an agent manager, must forward the escalation with that context until it reaches them. If the decision-maker is still unknown or unreachable, tell the task assigner what you found and ask them to identify or reach the decision-maker, or to route the escalation to the current owner of the decision.
-
-Wait for an explicit decision from someone with authority over the change before implementing it. When these rules require the user's agreement, obtain it through the escalation. Relay the decision back to the person or agent who raised the escalation.
-
-Continue investigation and verification within the agreed scope while waiting. During design review, check each identified failure scenario against the revised design. When implementation exists, verify the resulting behavior at the boundary where callers observe it.
+Continue investigating and verifying within scope while waiting. Check every failure scenario against the revised design and, once implemented, verify what callers observe.
 
 ## Migrations and compatibility
 

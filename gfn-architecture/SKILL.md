@@ -44,6 +44,14 @@ Apply the same reuse rule to operational work. Start with an existing tool or a 
 - **Deployment.** Prefer separate releases for resources with independent lifetimes when removing one would destroy the other. Where several controllers manage a resource, identify which one owns each field so reconciliation preserves other controllers' changes.
 - **Builds.** Build once for identical inputs and reuse the artifact across deployment targets. Deployment fan-out alone does not require multiple builds.
 
+## Own the outcome across dependencies
+
+Verify the agreed outcome where consumers observe it, even when another component controls the behavior.
+
+Before attributing a failure to a dependency or the operating environment, show how the evidence isolates its contribution. Check whether our integration also contributes. Label unconfirmed causes as hypotheses. Assess whether the dependency can meet the requirement under the agreed conditions.
+
+Address causes within scope. If the remaining work exceeds your authority, escalate the impact and evidence to someone who can resolve the blocker or authorize a change. Keep unmet requirements open even after confirming an external cause. If the contract [changes through escalation](#when-to-revisit-the-design), verify the outcome against the revised contract.
+
 ## When to revisit the design
 
 When preparing a fix or reviewing it at any stage, revisit the design if any of these conditions apply.

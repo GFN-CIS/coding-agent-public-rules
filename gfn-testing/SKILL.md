@@ -80,6 +80,12 @@ Always choose the lowest-cost test type that reliably validates the behavior.
 - Stub external calls at the transport boundary. Follow the [production interface rules in `gfn-architecture`](../gfn-architecture/SKILL.md#assign-ownership).
 - Shared test data (identities, entities, payloads) is defined once in fixtures or factories; duplicated test data drifts silently.
 
+### Testing dependencies
+
+Test how our code uses a dependency and handles its responses. Avoid duplicating upstream tests or coupling assertions to a dependency's internals. For each assertion about the dependency, ask whether it could fail while every project guarantee still holds. If so, narrow the assertion to the behavior we rely on or drop it.
+
+When a guarantee spans components, verify the [outcome consumers observe](../gfn-architecture/SKILL.md#own-the-outcome-across-dependencies). Checking our inputs alone cannot establish that outcome. Security guarantees still require evidence at the enforcing boundary.
+
 ### Security guarantee checks
 
 - **Exercise the highest-impact prohibited operations first.** Send well-formed requests to the enforcing component using a dedicated test identity with the restricted role and the policy under test. Confirm that a permitted operation succeeds under the same identity and configuration.

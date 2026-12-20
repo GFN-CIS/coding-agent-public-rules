@@ -50,7 +50,9 @@ When preparing a fix or reviewing it at any stage, revisit the design if any of 
 
 - The same guarantee fails again after an attempted fix, even for a different caller or through a different path.
 - A fix resolves one failure but introduces another by changing timing or state ownership.
-- The fix requires bypassing the component's usual abstraction or modifying a lower layer, even on the first attempt. This trigger excludes operations the component is designed to perform at that layer. A deliberate workaround is exempt only if project documentation explains how it works and why the required behavior depends on it.
+- The proposed fix would bypass the component's usual abstraction or modify a lower layer, even on the first attempt. This trigger excludes operations the component is designed to perform at that layer. It also excludes reuse of a workaround within the scope documented in the register before the current change.
+
+Record all deliberate workarounds in one repository-wide register. Use the project's existing register or ADR collection. If neither exists, use `docs/workarounds.md`. Define the scope of each workaround. Explain how it works and why the required behavior depends on it. When introducing or changing a workaround, call it out to the user and link to its entry.
 
 State what callers should observe. Cite the design or code revision that demonstrates each failure and identify any shared assumption. When crossing an abstraction boundary triggers reassessment, check how the component uses the abstraction and distinguish a defect in the lower layer from a gap in the documented contract.
 

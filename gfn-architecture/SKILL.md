@@ -55,10 +55,9 @@ Apply this check during design review, code review, and re-review. State what ca
 
 If the evidence points to a design problem, escalate before returning the review result or making another fix that relies on the same assumption. **A decision to change the architecture, component ownership, or an agreed contract may be made only through escalation.**
 
-- If a person assigned the task, escalate directly to that person.
-- If an agent delegated the task, return the escalation directly to that agent through the delegation channel.
+Identify the person or agent who made the architectural decision at issue. Check the available source history, related pull or merge requests, tickets, and architecture decision records (ADRs). Use commit authorship as a lead and look for evidence of who made the decision.
 
-Explain what failed, cite the evidence, and state what decision is needed. Each intermediary, including an agent manager, must forward the escalation with its evidence and decision request to the source of their own assignment. Follow this chain until the escalation reaches the person or agent that originated the task. Intermediaries must forward it even when they have delegated authority to decide.
+Escalate to that person or agent. Explain what failed, cite the evidence for the finding and the attribution, and state what decision is needed. When the delegation channel is needed to reach them, each intermediary, including an agent manager, must forward the escalation with that context until it reaches them. If the decision-maker is still unknown or unreachable, tell the task assigner what you found and ask them to identify or reach the decision-maker, or to route the escalation to the current owner of the decision.
 
 Wait for an explicit decision from someone with authority over the change before implementing it. When these rules require the user's agreement, obtain it through the escalation. Relay the decision back to the person or agent who raised the escalation.
 

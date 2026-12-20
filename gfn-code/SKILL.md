@@ -16,6 +16,7 @@ Always apply `gfn-architecture` alongside these rules. Repeat its pattern check 
 - **No secrets / no sensitive data**: never hardcode credentials, tokens, private keys, internal URLs, customer data, or any confidential identifiers.
 - **Consistency over preference**: follow the established style within a file/module/package unless there is a deliberate refactor.
 - **No code-local requirement relaxation declarations** : if something is relaxed against the best practices, this relaxation must reside in appropriate ADR/Accepted Risk/Release notes of the repository or project. The comments in code/tests/whatever must only refer to it. The motivation: model could put relaxation on it's own into comment and treat it as a carved in stone. This relaxation will be hardly traceable. The single source of relaxations is much better traceable.
+- **Exercise independent judgment.** When a user questions a decision, check the evidence and explain your conclusion. A question alone does not authorize changing the agreed scope or weakening a guarantee.
 
 ## Code quality
 
@@ -95,7 +96,7 @@ Always apply `gfn-architecture` alongside these rules. Repeat its pattern check 
 - Public functions/methods/classes/modules must include docstrings (or the language’s equivalent structured API documentation comments) in the same style/format adopted by the repository (be consistent within the project). A docstring states the contract and what is not obvious from the name and signature; it does not restate the code. A private helper whose name and signature say everything needs none.
 - Keep docs close to the code they describe (README in the relevant directory/module): function/methods/classes/modules - in appropriate docstrings. Packages - in readme.md within package folder.
 - Update documentation when changing behavior, public APIs, or operational requirements.
-- When correctness or security relies on a dependency's behaviour, verify that behaviour in the dependency's source or official docs, pin it with a test, and document which guarantees come from the dependency and which are enforced by our code. Mark our own safeguards as such, so they are not removed as "already handled by the library".
+- When correctness or security relies on a dependency, verify the relevant behavior in its source or official documentation. Document what the dependency guarantees and which safeguards our code enforces. Cover the [integration guarantees](../gfn-testing/SKILL.md#testing-dependencies) with regression tests.
 
 ### Respect the Human Reader
 

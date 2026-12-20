@@ -46,19 +46,21 @@ Apply the same reuse rule to operational work. Start with an existing tool or a 
 
 ## Reassess the design when fixes move the failure
 
-Before another fix, reassess the design if either condition holds:
+When preparing or reviewing a fix, reassess the design if either condition holds:
 
-- The same behavioral guarantee fails again after a fix, even through a different caller or failure path.
+- The same behavioral guarantee fails again after an attempted fix, even through a different caller or failure path.
 - A fix resolves one failure path and introduces another by changing when an operation takes effect, how it waits, or which component owns the state.
 
-Apply this check during re-review as well. State the expected behavior in terms the caller can observe. Trace both failures through the current implementation and identify the design assumption they share, or show where their causes differ. Use a scoped fix when the evidence shows a local cause.
+Apply this check during design review, code review, and re-review. State what callers should observe. Trace each failure against the design or code revision where it occurs. Cite the evidence and identify any shared design assumption. Use a scoped fix when the evidence shows a local cause.
 
-If the evidence points to a design problem, escalate before making another fix that relies on the same assumption. **A decision to change the architecture, component ownership, or an agreed contract may be made only through escalation.**
+If the evidence points to a design problem, escalate before returning the review result or making another fix that relies on the same assumption. **A decision to change the architecture, component ownership, or an agreed contract may be made only through escalation.**
 
 - If a person assigned the task, escalate directly to that person.
 - If an agent delegated the task, return the escalation directly to that agent through the delegation channel.
 
-Explain what failed, cite the evidence, and state what decision you need. Describe the smallest change that would address the cause if the evidence supports one. Wait for an explicit decision from the task assigner or their designated decision-maker before implementing the change. Continue investigation and verification within the agreed scope while waiting. Verify the resulting behavior against both failure paths at the boundary where callers observe it.
+Explain what failed, cite the evidence, and state what decision is needed. If the task assigner lacks authority over the proposed change, ask them to relay the escalation to the authorized decision-maker. Wait for an explicit decision from someone with authority over that change before implementing it. When these rules require the user's agreement, obtain it through the escalation.
+
+Continue investigation and verification within the agreed scope while waiting. Check both scenarios against the revised design in a design review. When implementation exists, verify the resulting behavior at the boundary where callers observe it.
 
 ## Migrations and compatibility
 

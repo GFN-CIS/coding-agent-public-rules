@@ -1,6 +1,6 @@
 {
   "name": "@gfn-cis/coding-agent-public-rules",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "GFN coding rules as agent skills; OpenCode 2 plugin that registers them",
   "type": "module",
   "main": "index.js",

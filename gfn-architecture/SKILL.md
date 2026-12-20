@@ -44,6 +44,22 @@ Apply the same reuse rule to operational work. Start with an existing tool or a 
 - **Deployment.** Prefer separate releases for resources with independent lifetimes when removing one would destroy the other. Where several controllers manage a resource, identify which one owns each field so reconciliation preserves other controllers' changes.
 - **Builds.** Build once for identical inputs and reuse the artifact across deployment targets. Deployment fan-out alone does not require multiple builds.
 
+## Reassess the design when fixes move the failure
+
+Before another fix, reassess the design if either condition holds:
+
+- The same behavioral guarantee fails again after a fix, even through a different caller or failure path.
+- A fix resolves one failure path and introduces another by changing when an operation takes effect, how it waits, or which component owns the state.
+
+Apply this check during re-review as well. State the expected behavior in terms the caller can observe. Trace both failures through the current implementation and identify the design assumption they share, or show where their causes differ. Use a scoped fix when the evidence shows a local cause.
+
+If the evidence points to a design problem, escalate before making another fix that relies on the same assumption. **A decision to change the architecture, component ownership, or an agreed contract may be made only through escalation.**
+
+- If a person assigned the task, escalate directly to that person.
+- If an agent delegated the task, return the escalation directly to that agent through the delegation channel.
+
+Explain what failed, cite the evidence, and state what decision you need. Describe the smallest change that would address the cause if the evidence supports one. Wait for an explicit decision from the task assigner or their designated decision-maker before implementing the change. Continue investigation and verification within the agreed scope while waiting. Verify the resulting behavior against both failure paths at the boundary where callers observe it.
+
 ## Migrations and compatibility
 
 - For a migration or replacement, establish the existing behavior and agreed scope before editing. Identify intentional changes. Preserve all out-of-scope behavior, including execution order and external contracts. Reassess wrappers, error handling, retries, test doubles, comments and design rationale shaped by the old dependency. Treat obsolete workarounds as leftover code even if still called.

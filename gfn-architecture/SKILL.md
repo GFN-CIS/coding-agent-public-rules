@@ -44,6 +44,26 @@ Apply the same reuse rule to operational work. Start with an existing tool or a 
 - **Deployment.** Prefer separate releases for resources with independent lifetimes when removing one would destroy the other. Where several controllers manage a resource, identify which one owns each field so reconciliation preserves other controllers' changes.
 - **Builds.** Build once for identical inputs and reuse the artifact across deployment targets. Deployment fan-out alone does not require multiple builds.
 
+## When to revisit the design
+
+When preparing a fix or reviewing it at any stage, revisit the design if any of these conditions apply.
+
+- The same guarantee fails again after an attempted fix, even for a different caller or through a different path.
+- A fix resolves one failure but introduces another by changing timing or state ownership.
+- The proposed fix would bypass the component's usual abstraction or modify a lower layer, even on the first attempt. This trigger excludes operations the component is designed to perform at that layer. It also excludes reuse of a workaround within the scope documented in the register before the current change.
+
+Record all deliberate workarounds in one repository-wide register. Use the project's existing register or ADR collection. If neither exists, use `docs/workarounds.md`. Define the scope of each workaround. Explain how it works and why the required behavior depends on it. When introducing or changing a workaround, call it out to the user and link to its entry.
+
+State what callers should observe. Cite the design or code revision that demonstrates each failure and identify any shared assumption. When crossing an abstraction boundary triggers reassessment, check how the component uses the abstraction and distinguish a defect in the lower layer from a gap in the documented contract.
+
+Keep the fix local when the evidence supports a local cause. **Escalate design problems before reporting review results or attempting another fix based on the same assumption.**
+
+Use source history, reviews, tickets and ADRs to identify the person or agent who made the decision. Treat commit authorship as a lead. Escalate to that person or agent with evidence for the finding and attribution. State what decision you need. Each intermediary must forward the full escalation until it reaches that decision-maker. If they are unknown or unreachable, ask the task assigner to identify them or route the escalation to the current owner.
+
+Before changing the architecture, component ownership or an agreed contract, obtain an explicit decision through escalation from someone authorized to approve the change. Obtain the user's agreement where required. Relay the decision to whoever raised the escalation.
+
+Continue investigating and verifying within scope while waiting. Check every failure scenario against the revised design and, once implemented, verify what callers observe.
+
 ## Migrations and compatibility
 
 - For a migration or replacement, establish the existing behavior and agreed scope before editing. Identify intentional changes. Preserve all out-of-scope behavior, including execution order and external contracts. Reassess wrappers, error handling, retries, test doubles, comments and design rationale shaped by the old dependency. Treat obsolete workarounds as leftover code even if still called.

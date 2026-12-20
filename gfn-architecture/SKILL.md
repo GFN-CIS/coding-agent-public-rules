@@ -50,9 +50,9 @@ When preparing a fix or reviewing it at any stage, revisit the design if any of 
 
 - The same guarantee fails again after an attempted fix, even for a different caller or through a different path.
 - A fix resolves one failure but introduces another by changing timing or state ownership.
-- The fix requires bypassing the component's usual abstraction or modifying a lower layer, even on the first attempt.
+- The fix requires bypassing the component's usual abstraction or modifying a lower layer, even on the first attempt. This trigger excludes operations the component is designed to perform at that layer. A deliberate workaround is exempt only if project documentation explains how it works and why the required behavior depends on it.
 
-State what callers should observe. Cite the design or code revision that demonstrates each failure and identify any shared assumption. Before crossing an abstraction boundary, verify that the component uses it correctly. Explain why the fix requires a lower layer, distinguishing a proven defect from a gap in the abstraction's contract.
+State what callers should observe. Cite the design or code revision that demonstrates each failure and identify any shared assumption. When crossing an abstraction boundary triggers reassessment, check how the component uses the abstraction and distinguish a defect in the lower layer from a gap in the documented contract.
 
 Keep the fix local when the evidence supports a local cause. **Escalate design problems before reporting review results or attempting another fix based on the same assumption.**
 

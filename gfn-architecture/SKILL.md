@@ -58,7 +58,9 @@ If the evidence points to a design problem, escalate before returning the review
 - If a person assigned the task, escalate directly to that person.
 - If an agent delegated the task, return the escalation directly to that agent through the delegation channel.
 
-Explain what failed, cite the evidence, and state what decision is needed. If the task assigner lacks authority over the proposed change, ask them to relay the escalation to the authorized decision-maker. Wait for an explicit decision from someone with authority over that change before implementing it. When these rules require the user's agreement, obtain it through the escalation.
+Explain what failed, cite the evidence, and state what decision is needed. Each intermediary, including an agent manager, must forward the escalation with its evidence and decision request to the source of their own assignment. Follow this chain until the escalation reaches the person or agent that originated the task. Intermediaries must forward it even when they have delegated authority to decide.
+
+Wait for an explicit decision from someone with authority over the change before implementing it. When these rules require the user's agreement, obtain it through the escalation. Relay the decision back to the person or agent who raised the escalation.
 
 Continue investigation and verification within the agreed scope while waiting. Check both scenarios against the revised design in a design review. When implementation exists, verify the resulting behavior at the boundary where callers observe it.
 

@@ -1,6 +1,6 @@
 ---
 name: gfn-architecture
-description: Always use for every coding task, including fixes and refactoring, for all architecture and design work, and for every code or design review. Recognize patterns and look for higher-level tools that reduce maintenance, including in shell scripts and operational automation. Repeat the check on the finished code before declaring the task complete.
+description: CAPR (Coding Agent Public Rules) refers to GFN's engineering rules provided by the gfn-* skills. Always use for every coding task, including fixes and refactoring, for all architecture and design work, and for every code or design review. Recognize patterns and look for higher-level tools that reduce maintenance, including in shell scripts and operational automation. Repeat the check on the finished code before declaring the task complete.
 ---
 # Architecture
 

@@ -1,7 +1,8 @@
 # Agentic coding bible
 
-Organization-wide **public** coding rules for both humans and automated agents, kept
-language-agnostic and free of project-specific details or IP.
+Coding Agent Public Rules (CAPR) are GFN's organization-wide **public** coding rules for both
+humans and automated agents, kept language-agnostic and free of project-specific details or IP.
+When a task refers to CAPR, apply the relevant installed `gfn-*` skills.
 
 Each rule set is an OpenCode/agent skill at `gfn-<name>/SKILL.md`. An agent loads
 skills selectively by their `description` — only the ones relevant to the current

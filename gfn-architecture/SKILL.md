@@ -1,6 +1,6 @@
 ---
 name: gfn-architecture
-description: CAPR (Coding Agent Public Rules) refers to the engineering rules provided by the gfn-* skills. Always use for every coding task, including fixes and refactoring, for all architecture and design work, and for every code or design review. Recognize patterns and look for higher-level tools that reduce maintenance, including in shell scripts and operational automation. Repeat the check on the finished code before declaring the task complete.
+description: CAPR (Coding Agent Public Rules) refers to the engineering rules provided by the gfn-* skills. Always use for every coding task, including fixes and refactoring, for all architecture and design work, and for every code or design review. Also use when coordinating work across tools and services to discover available platform features and integrations. Recognize patterns and look for higher-level tools that reduce maintenance, including in shell scripts and operational automation. Repeat the check on the finished code before declaring the task complete.
 ---
 # Architecture
 
@@ -26,6 +26,14 @@ Trace a representative case across function and module boundaries. Describe how 
 3. Prefer higher-level implementations that take over the general mechanism and leave the domain rules easy to read. Weigh the code removed against transitive dependencies and additional failure modes. Do not add a second client or stack for an existing protocol.
 4. Use the abstraction a dependency offers. If you use a high-level library as bare transport and reproduce its API, document the reason. If a mature higher-level dependency can replace custom code around a lower-level one, propose the migration and agree its scope with the user before starting.
 5. Make the pattern recognizable in the structure of the code, including when a local implementation fits best. Refactor within scope. A reader should be able to see how the parts fit together from the code itself.
+
+### Discover and use platform capabilities
+
+For each platform or service involved in a task, look for native features and integrations that can help achieve the requested outcome, even when CAPR does not mention them. Check official documentation as needed and verify what is available in the actual environment. Use project guidance and recent examples to identify established workflows.
+
+Use relevant capabilities on your own initiative when the task authorizes their effects, they require no additional administrative setup and they preserve the organization's established workflow. Prefer features that enforce dependencies or eliminate manual coordination across systems.
+
+If a useful capability requires administrative setup or would improve on an established workflow, follow the current process where feasible. Recommend the improvement to the user, explaining the observed limitation and what would need to change to get the benefit.
 
 ## Choose how to automate a task
 
@@ -79,6 +87,7 @@ Continue investigating and verifying within scope while waiting. Check every fai
 
 ## Review the implementation
 
+- Before finishing, check whether a platform feature can handle any remaining manual coordination or follow-up. [Use it when appropriate](#discover-and-use-platform-capabilities) or explain what prevents its use.
 - Verify the result against the agreed contract, including any intentional changes. When a pattern applies, exercise a case that depends on its defining behavior.
 - Compare the solution with simpler alternatives in light of the requirements and applicable ADRs. Verify that the documented design rationale matches the implementation.
 - Check each new unit of code for reuse opportunities. Extend this check across the repository during a full review. Before committing and during review, check the diff for one-off scripts and commands that have grown into maintained automation.
